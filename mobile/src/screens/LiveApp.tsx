@@ -10,10 +10,12 @@ import { FreezeButton } from '../components/FreezeButton';
 import { GuardianCall } from '../components/GuardianCall';
 import { SignalIcon } from '../components/SignalIcon';
 import { ProposalComposer } from '../components/ProposalComposer';
+import { PushSettings } from '../components/PushSettings';
+import { ScamReports } from '../components/ScamReports';
 import { TransactionNotice } from '../components/TransactionNotice';
 import { ActivityTimeline, AllowanceMeter, KeyAvatar, RouteIndicator, WaitProgress } from '../components/VaultPatterns';
 import { allowanceFraction, allowanceRemaining, delayLabel, sendRoute } from '../domain/vaultMetrics';
-import { connectWallet, disconnectWallet, signWalletMessage, signWalletTransaction, type WalletSession } from '../services/wallet';
+import { useWalletActions, type WalletSession } from '../services/wallet';
 import { programClient as client, connection } from '../program/runtime';
 import { readVault, readWalletVaults, type VaultView } from '../program/read';
 import { integer, type GovAction, type RecordAt, type Proposal, type Withdrawal } from '../program/client';
@@ -39,6 +41,7 @@ const key = (value: string) => {
 const numberId = (value: { toString(): string }) => BigInt(value.toString());
 
 export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onLiveDemo, onBusy }: { active?: boolean; incomingAlertId?: string | null; onIncomingHandled?: () => void; onLiveDemo: () => void; onBusy: (busy: boolean) => void }) {
+  const { connectWallet, disconnectWallet, signWalletMessage, signWalletTransaction } = useWalletActions();
   const [wallet, setWallet] = useState<WalletSession | null>(null);
   const [address, setAddress] = useState('');
   const [vaultChoices, setVaultChoices] = useState<string[]>([]);
@@ -67,6 +70,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   const [displayName, setDisplayName] = useState('Your');
   const [advanced, setAdvanced] = useState(false);
   const [faucetBusy, setFaucetBusy] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
   const [faucetSignature, setFaucetSignature] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState<string | null>(null);
   const [events, setEvents] = useState<{ vault: string; entries: HistoryEntry[] } | null>(null);
@@ -77,8 +81,8 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   const current = useRef('');
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [tab, !!view, creating]);
-  const busy = !storageReady || loading || transactionBusy(tx) || faucetBusy || !!call;
-  useEffect(() => { if (active) onBusy(!storageReady || transactionBusy(tx) || !!call); }, [active, storageReady, tx.phase, call, onBusy]);
+  const busy = !storageReady || loading || transactionBusy(tx) || faucetBusy || pushBusy || !!call;
+  useEffect(() => { if (active) onBusy(!storageReady || transactionBusy(tx) || pushBusy || !!call); }, [active, storageReady, tx.phase, call, pushBusy, onBusy]);
   const restoreStatus = useCallback(async () => {
     setStorageReady(false);
     try { const pending = await restorePendingTransaction(SecureStore); if (pending) setTx(pending); setStorageReady(true); setError(null); }
@@ -199,7 +203,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   }, [active, view, symbol]);
 
   useEffect(() => {
-    if (!active || !wallet || !view || !role || call || transactionBusy(tx) || protection.error) return;
+    if (!active || !wallet || !view || !role || call || pushBusy || transactionBusy(tx) || protection.error) return;
     const alert = protection.alerts.find(a => a.risk === 'critical' && !seenCalls.current.has(a.id) && boundWithdrawal(view, a) && (a.act_at === null || a.act_at > Date.now()));
     if (!alert) return;
     const w = boundWithdrawal(view, alert)!; let alive = true;
@@ -213,10 +217,10 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
         demo: false, canAllow: canDismissLiveAlert(alert, role), ...(alert.act_at ? { autoActAt: alert.act_at } : {}) } });
     }).catch(() => {});
     return () => { alive = false; };
-  }, [active, wallet?.address, view, role, call, tx.phase, protection.alerts, protection.error, displayName, incomingAlertId, onIncomingHandled]);
+  }, [active, wallet?.address, view, role, call, pushBusy, tx.phase, protection.alerts, protection.error, displayName, incomingAlertId, onIncomingHandled]);
 
   useEffect(() => {
-    if (!incomingAlertId || !wallet || !active || call || loading || faucetBusy || !storageReady || transactionBusy(tx)) return;
+    if (!incomingAlertId || !wallet || !active || call || loading || faucetBusy || pushBusy || !storageReady || transactionBusy(tx)) return;
     let alive = true;
     void (async () => {
       for (const selected of [...new Set([current.current, ...vaultChoices].filter(Boolean))].slice(0, 20)) {
@@ -233,7 +237,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
       if (alive) { setError('This alert is no longer open in your vaults. Check recent activity.'); onIncomingHandled?.(); }
     })().catch(() => { if (alive) setError('Could not open this alert. Reconnect and try again.'); });
     return () => { alive = false; };
-  }, [incomingAlertId, incomingAttempt, active, wallet?.address, vaultChoices, call, tx.phase, loading, faucetBusy, storageReady, refresh, onIncomingHandled]);
+  }, [incomingAlertId, incomingAttempt, active, wallet?.address, vaultChoices, call, tx.phase, loading, faucetBusy, pushBusy, storageReady, refresh, onIncomingHandled]);
 
   async function claimTestTokens() {
     if (!storageReady || !wallet || lock.current || transactionBusy(tx)) return;
@@ -356,6 +360,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
             <Copy style={[common.muted, { fontSize: 13 }]}>{alert.act_at ? alert.act_at > now ? `Looks like theft. Argus cancels it in ${Math.max(0, Math.ceil((alert.act_at - now) / 1000))}s unless a guardian confirms it.` : 'Looks like theft. Argus is cancelling it.' : 'This withdrawal looks suspicious.'}</Copy>
             <Copy style={[common.amount, { fontSize: 24 }]}>{units(w.data.amount.toString())}</Copy><Copy style={common.muted}>{userMessage(liveAlertReason(view, alert), 'Argus flagged this withdrawal.')}</Copy>
             {alert.signals.map(signal => <View key={signal.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><SignalIcon id={signal.id} threat={false} /><Copy style={[common.muted, { flex: 1, fontSize: 13 }]}>{signal.label}</Copy></View>)}
+            <ScamReports value={alert.scam_lookup} />
             <WaitProgress requestedAt={Number(w.data.requestedAt.toString()) * 1000} executesAt={Number(w.data.executesAt.toString()) * 1000} now={now} />
             <View style={common.row}><View style={{ flex: 1 }}><Button title="Cancel" tone="threat" disabled={!protective || busy} onPress={() => cancel(w)} /></View>
               {canDismissLiveAlert(alert, role) && <View style={{ flex: 1 }}><Button title="It was me" tone="secondary" disabled={busy} onPress={() => Alert.alert('Was this your withdrawal?', 'This stops Argus acting on this alert. The original withdrawal delay still applies.', [{ text: 'Go back', style: 'cancel' }, { text: 'Confirm it was me', onPress: () => { void dismissLive(alert).catch(e => setError(userMessage(e, 'Could not confirm this alert. Try again.'))); } }])} /></View>}
@@ -444,6 +449,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
       }} />}
     </>}
     {tab === 'Settings' && <>
+      {wallet && role && <PushSettings vault={v.address.toBase58()} wallet={wallet.address} disabled={busy} sign={message => signWalletMessage(wallet, message)} onBusy={value => { lock.current = value; setPushBusy(value); }} />}
       <Copy style={s.section}>Spending</Copy><Panel>
         <Copy>Instant allowance</Copy><Copy style={common.muted}>Spend this much per day without waiting.</Copy><Copy style={common.num}>{units(v.data.dailyLimit.toString())}</Copy>
         <View style={common.divider}><Copy>Delay for larger amounts</Copy></View><Copy style={common.muted}>Anyone protecting the vault can cancel during this time.</Copy><Copy style={common.num}>{delayLabel(numberId(v.data.delaySeconds))}</Copy>
@@ -463,9 +469,11 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
     Alert.alert('Your wallet', wallet?.address, [
       { text: 'Close', style: 'cancel' },
       { text: 'Disconnect', onPress: () => {
-        if (busy || !wallet) return;
+        if (busy || lock.current || !wallet) return;
+        lock.current = true; setLoading(true);
         void disconnectWallet(wallet).then(() => { current.current = ''; setWallet(null); setView(null); setCreating(false); setVaultChoices([]); setTab('Home'); setError(null); })
-          .catch(() => setError('Could not disconnect your wallet. Try again.'));
+          .catch(() => setError('Could not disconnect your wallet. Try again.'))
+          .finally(() => { lock.current = false; setLoading(false); });
       } },
     ]);
   }

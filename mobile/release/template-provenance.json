@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-28",
+  "method": "Existing Argus feature code ported into the official Expo/web3.js wallet template bootstrap, routing and MWA provider architecture.",
+  "original_argus_mobile_commit": "d2bc2e1",
+  "original_template_start_not_claimed": true,
+  "organizer_eligibility_confirmation": "pending",
+  "cli": {
+    "package": "solana-mobile",
+    "version": "0.6.0",
+    "command": "npx.cmd --yes solana-mobile@0.6.0 create official-template-base --template expo-web3js-wallet --skip-install --skip-git --skip-init --pm npm"
+  },
+  "template": {
+    "repository": "https://github.com/solana-mobile/templates",
+    "revision": "fd9c8e58d1fc608ae2ab0346ebfdeb5874a5b9d3",
+    "path": "mobile/expo-web3js-wallet",
+    "license": "Apache-2.0",
+    "verified_sources": [
+      {
+        "file": "index.js",
+        "sha256_lf": "b580e1d99ca100df82dfc522fc56dfdd1d4099dc1a479cc52bac5d937fc7e990"
+      },
+      {
+        "file": "polyfill.js",
+        "sha256_lf": "998a41baba866c1b428340904f9c995d8461c36c476e81b88c30fed1f6f6454a"
+      },
+      {
+        "file": "metro.config.js",
+        "sha256_lf": "ece690c5fdabd406ed62eb50b32390e13b3e834f5949da91036edaea18e92a83"
+      },
+      {
+        "file": "app/_layout.tsx",
+        "sha256_lf": "55ce222ab18e5caeaf435e1069adba769bd36e779a433fb39d1cb568b5bc7598"
+      },
+      {
+        "file": "components/app-providers.tsx",
+        "sha256_lf": "53b2686e85db6ffe0aa9d9cb8a7fcbf6bc7715bf2b2db7b699731696377f9a0f"
+      },
+      {
+        "file": "LICENSE",
+        "sha256_lf": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ]
+  },
+  "adapted_runtime": {
+    "index.js": "Official polyfill-before-router bootstrap.",
+    "polyfill.js": "Official quick-crypto initialization.",
+    "app/_layout.tsx": "Official router/splash/provider root adapted to preserve active vault/transaction/voice state.",
+    "components/app-providers.tsx": "Official QueryClient/MobileWalletProvider structure; fixed Argus identity/devnet and SecureStore cache.",
+    "metro.config.cjs": "Official local transform cache retained alongside Argus security resolver overrides.",
+    "src/services/wallet.ts": "Existing vault actions now use the template wallet provider rather than a parallel MWA session."
+  },
+  "identity": {
+    "android_package": "com.argus.vault",
+    "eas_project": "568c7aa0-0130-498e-b56f-5f93af5bda9b",
+    "scheme": "argus",
+    "version": "0.1.2",
+    "version_code": 3
+  },
+  "upstream_license_copy": "release/solana-mobile-template-LICENSE.txt",
+  "license_embedded_in_public_expo_manifest": true
+}

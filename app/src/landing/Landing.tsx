@@ -575,7 +575,7 @@ function Closing() {
         <div className="mt-28 grid gap-10 border-t border-line-strong/60 pt-10 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <Wordmark size={24} className="text-fg" />
           <FooterCol title="Product" links={[["Live demo", "/demo"], ["Web app", "/app"], ["Android", "#get"]]} />
-          <FooterCol title="Learn" links={[["How it works", "#how"], ["Security", "#features"], ["FAQ", "#faq"]]} />
+          <FooterCol title="Learn" links={[["How it works", "#how"], ["Security", "#features"], ["FAQ", "#faq"], ["Terms", "/terms.html"], ["Privacy", "/privacy.html"]]} />
           <div>
             <div className="text-[14px] font-semibold">Program</div>
             <div className="mt-3 space-y-2.5 text-[14px] text-muted">
@@ -650,7 +650,7 @@ function FooterCol({ title, links }: { title: string; links: [string, string][] 
       <ul className="mt-3 space-y-2.5">
         {links.map(([l, h]) => (
           <li key={l}>
-            {h.startsWith("/") ? (
+            {h.startsWith("/") && !h.endsWith('.html') ? (
               <Link to={h} className="text-[14px] text-muted hover:text-fg">
                 {l}
               </Link>

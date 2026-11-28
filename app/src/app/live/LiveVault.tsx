@@ -137,7 +137,7 @@ export function LiveVaultProvider({ address, children, onGone, frame }: { addres
     const c = { connection, me: publicKey, live };
     const pending = live.state.pending.map((w) => {
       const a = alerts.find((x) => x.withdrawal.pda === w.pda);
-      return a ? { ...w, risk: a.risk, score: a.score, reason: a.reason, signals: a.signals, alertId: a.id, alertAt: a.created_at * 1000, actAt: a.act_at } : w;
+        return a ? { ...w, risk: a.risk, score: a.score, reason: a.reason, signals: a.signals, scamLookup: a.scam_lookup, alertId: a.id, alertAt: a.created_at * 1000, actAt: a.act_at } : w;
     });
     const v = { ...live.state, log, pending };
     return {

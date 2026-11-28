@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-28",
+  "scope": "Hosted API + deployed devnet, simulated wallet fee additions; not actual Phantom/MWA hardware",
+  "passed": 8,
+  "expected": 8,
+  "owner": "DRPbCoQPFWUmrdwSWfXLPDqMWwbuw25T9mFvAwwe7G7B",
+  "vault": "GBZ3f6Ws4QXGpDsf8oa99brgq8t2X2p7k5fhbTc72eCA",
+  "checks": [
+    {
+      "label": "Hosted devnet identity"
+    },
+    {
+      "label": "Ephemeral owner funded with test tokens"
+    },
+    {
+      "label": "Create deployed vault after bounded wallet fee adjustments",
+      "signature": "TxN52w4xpR9pG9nKcXWddd9NxbvgULk6vU8LCytjiws7Ac4QCTS6qqtvhQaQaPUhYqFTAaTJhxypV6JaogJNB54"
+    },
+    {
+      "label": "Created vault has the requested owner"
+    },
+    {
+      "label": "Deposit 25 test dUSDC with the same wallet fee path",
+      "signature": "3tTMPGYQuonqpbpHLhQM48VgHTPhHPoYH4GXRpVTmN5GaMS7wfNB3t6QPij46Aw1So4JTxAFC8ZLKrj29pRDx9fv"
+    },
+    {
+      "label": "Exact deposit balance verified"
+    },
+    {
+      "label": "Owner Freeze with wallet fee adjustments",
+      "signature": "35y711KsqpdhSQNhKC5GVdsJ5kbZHABcoWY13TyznU93KVNBicLux2WU4tPGAwbVrrhZjgYp9V3KTGXhDi4J6bL2"
+    },
+    {
+      "label": "Frozen vault retains all 25 test dUSDC"
+    }
+  ],
+  "refund": {
+    "status": "not verified; no automatic retry",
+    "signature": "2mzkNZbrHWyFDGtPpN5LuoCt7mzZPkptsydMwPfF4rZ3LfXpDiQYivg52ExLV8Fzv6xD7qfcULGPTx6HLpienMJX"
+  }
+}

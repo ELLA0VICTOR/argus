@@ -109,6 +109,7 @@ export function streamEvents(session: string, onEvent: (e: DemoEvent) => void): 
 /* ------------------------------------------------- watching real vaults */
 
 export interface WatchAlert {
+  scam_lookup?: unknown;
   id: string;
   vault: string;
   withdrawal: { pda: string; id: string; amount: string; destination: string; destination_owner: string; requested_at: number; executes_at: number };

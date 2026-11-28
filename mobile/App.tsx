@@ -15,6 +15,7 @@ import { LiveApp } from './src/screens/LiveApp';
 import { LiveDemo } from './src/screens/LiveDemo';
 import { listenForAlerts } from './src/services/notifications';
 import { colors as c } from './src/theme';
+import { useIncomingRoute } from './components/app-providers';
 
 export default function App() {
   const [loaded, error] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, EBGaramond_500Medium, JetBrainsMono_400Regular });
@@ -30,11 +31,13 @@ function OpeningApp() {
   return opened ? <Experience /> : <Intro onDone={finish} />;
 }
 function Experience() {
+  const route = useIncomingRoute();
   const [demo, setDemo] = useState(false);
   const [incoming, setIncoming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
-  const handled = useCallback(() => setIncoming(null), []);
+  const handled = useCallback(() => { setIncoming(null); route.handled(); }, [route.handled]);
+  useEffect(() => { if (route.id) setIncoming(route.id); }, [route.id]);
   useEffect(() => listenForAlerts(setIncoming, setLinkError), []);
   useEffect(() => { if (incoming && !busy) setDemo(false); }, [incoming, busy]);
   return <>

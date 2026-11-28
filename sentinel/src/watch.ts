@@ -17,6 +17,7 @@ import { ensureSchema, sql } from "./db.ts";
 import { DemoError, demoPublic, ensureMint } from "./demo.ts";
 import { loadKey } from "./keys.ts";
 import { lookupScamReports, type ScamReports } from './scam-reports.ts';
+import { queueAlertPush, processPush } from './push.ts';
 
 const ai = loadKey("ai-guardian");
 export const ACT_AFTER_MS = 40_000;
@@ -208,10 +209,12 @@ export async function scanVault(vault: string, force = false) {
     }
     // Enrichment runs independently after the protective deadline is scheduled.
     later(enrichReports(id, vault, destOwner));
+    if (s.risk === 'high' || s.risk === 'critical') later(queueAlertPush(vault, id).then(() => sleep(21_000)).then(() => processPush()));
   }
   // Anything overdue (e.g. raised by an earlier request that didn't live long enough).
   const due = (await sql`select id from watch_alerts where vault = ${vault} and status = 'open' and risk = 'critical' and act_at <= ${Date.now()}`) as { id: string }[];
   for (const d of due) later(act(d.id));
+  later(processPush());
 }
 
 async function enrichReports(id: string, vault: string, address: string) {

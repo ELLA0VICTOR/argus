@@ -1,0 +1,120 @@
+{
+  "date": "2026-11-28",
+  "projects": {
+    "mobile": {
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 4,
+        "high": 3,
+        "critical": 0,
+        "total": 7
+      },
+      "advisories": [
+        {
+          "package": "bigint-buffer",
+          "title": "bigint-buffer Vulnerable to Buffer Overflow via toBigIntLE() Function",
+          "url": "https://github.com/advisories/GHSA-3gc7-fjrx-p6mg",
+          "range": "<=1.1.5"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json: pick/ignore/filter/replace filters are O(depth²) on nested input — small crafted JSON blocks the event loop for seconds→minutes (DoS)",
+          "url": "https://github.com/advisories/GHSA-528h-pc64-c93x",
+          "range": "<=3.4.0"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json: JSONC parser and verifier re-scan the whole accumulated comment on every input chunk",
+          "url": "https://github.com/advisories/GHSA-hqr4-qq8f-hg3x",
+          "range": "<=3.5.0"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json has a prototype pollution issue: Assembler writes this.current[this.key] on plain objects",
+          "url": "https://github.com/advisories/GHSA-mjw6-4jj6-33hc",
+          "range": "<3.6.0"
+        }
+      ]
+    },
+    "app": {
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 5,
+        "high": 3,
+        "critical": 0,
+        "total": 8
+      },
+      "advisories": [
+        {
+          "package": "bigint-buffer",
+          "title": "bigint-buffer Vulnerable to Buffer Overflow via toBigIntLE() Function",
+          "url": "https://github.com/advisories/GHSA-3gc7-fjrx-p6mg",
+          "range": "<=1.1.5"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json: pick/ignore/filter/replace filters are O(depth²) on nested input — small crafted JSON blocks the event loop for seconds→minutes (DoS)",
+          "url": "https://github.com/advisories/GHSA-528h-pc64-c93x",
+          "range": "<=3.4.0"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json: JSONC parser and verifier re-scan the whole accumulated comment on every input chunk",
+          "url": "https://github.com/advisories/GHSA-hqr4-qq8f-hg3x",
+          "range": "<=3.5.0"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json has a prototype pollution issue: Assembler writes this.current[this.key] on plain objects",
+          "url": "https://github.com/advisories/GHSA-mjw6-4jj6-33hc",
+          "range": "<3.6.0"
+        }
+      ]
+    },
+    "sentinel": {
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 3,
+        "high": 3,
+        "critical": 0,
+        "total": 6
+      },
+      "advisories": [
+        {
+          "package": "bigint-buffer",
+          "title": "bigint-buffer Vulnerable to Buffer Overflow via toBigIntLE() Function",
+          "url": "https://github.com/advisories/GHSA-3gc7-fjrx-p6mg",
+          "range": "<=1.1.5"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json: pick/ignore/filter/replace filters are O(depth²) on nested input — small crafted JSON blocks the event loop for seconds→minutes (DoS)",
+          "url": "https://github.com/advisories/GHSA-528h-pc64-c93x",
+          "range": "<=3.4.0"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json: JSONC parser and verifier re-scan the whole accumulated comment on every input chunk",
+          "url": "https://github.com/advisories/GHSA-hqr4-qq8f-hg3x",
+          "range": "<=3.5.0"
+        },
+        {
+          "package": "stream-json",
+          "title": "stream-json has a prototype pollution issue: Assembler writes this.current[this.key] on plain objects",
+          "url": "https://github.com/advisories/GHSA-mjw6-4jj6-33hc",
+          "range": "<3.6.0"
+        }
+      ]
+    }
+  },
+  "mitigations": [
+    "TOML 5.0.1 and Jayson UUID 11.1.1 in all three packages",
+    "Mobile fingerprint minimatch 11.0.1",
+    "Android, web and bundled Sentinel use bigint-buffer JS implementation",
+    "Android source map excludes stream-json; local Sentinel launch scripts use --no-addons",
+    "Jayson stream-json v1 subpaths are incompatible with a forced v3 update; no audit-force downgrade applied"
+  ]
+}

@@ -1,5 +1,6 @@
 // End-to-end check of Sentinel watching a real (non-demo) vault on devnet.
 // Run: node --env-file=.env src/watch-check.ts [sentinel-url]
+// Add --background to observe the DB without triggering scans through alert polling.
 // A: critical alert → owner can't dismiss, guardian can → AI stands down.
 // B: critical alert, nobody answers → AI cancels and freezes on its own, once.
 import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
@@ -9,8 +10,11 @@ import bs58 from "bs58";
 import { BN, accounts, connection, pda, programFor, sendIxs } from "./chain.ts";
 import { ensureMint } from "./demo.ts";
 import { loadKey } from "./keys.ts";
+import { sql } from './db.ts';
 
 const BASE = process.argv[2] ?? "http://localhost:8787";
+const background = process.argv.includes('--background');
+if (await connection.getGenesisHash() !== 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG') throw new Error('Watch checks require devnet.');
 const funder = loadKey("funder");
 const ai = loadKey("ai-guardian");
 const owner = Keypair.generate();
@@ -53,7 +57,13 @@ async function requestAll(): Promise<PublicKey> {
 }
 
 type Alert = { id: string; risk: string; score: number; status: string; act_at: number | null; withdrawal: { pda: string }; resolution: { by_role?: string } | null; signals: { id: string }[] };
-const alerts = async (status = "open"): Promise<Alert[]> => ((await (await fetch(`${BASE}/v1/vaults/${vault.toBase58()}/alerts?status=${status}`)).json()) as { alerts: Alert[] }).alerts;
+const alerts = async (status = "open"): Promise<Alert[]> => {
+  if (background) {
+    const rows = await sql`select id, risk, score, status, act_at, withdrawal, resolution, signals from watch_alerts where vault = ${vault.toBase58()}` as (Omit<Alert, 'withdrawal'> & { withdrawal: string })[];
+    return rows.filter(r => status === 'all' || r.status === 'open').map(r => ({ ...r, withdrawal: { pda: r.withdrawal } }));
+  }
+  return ((await (await fetch(`${BASE}/v1/vaults/${vault.toBase58()}/alerts?status=${status}`)).json()) as { alerts: Alert[] }).alerts;
+};
 async function waitAlert(pdaKey: string, ms = 40_000): Promise<Alert | undefined> {
   const end = Date.now() + ms;
   while (Date.now() < end) {

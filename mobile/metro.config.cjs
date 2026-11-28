@@ -2,6 +2,8 @@ const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
+// Official template: keep transforms local to this Expo project.
+config.cacheStores = ({ FileStore }) => [new FileStore({ root: path.join(__dirname, 'node_modules', '.cache', 'metro') })];
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   // bigint-buffer's Node native addon has GHSA-3gc7-fjrx-p6mg and no upstream fix.
   // Android uses the package's pure-JS browser implementation, never the Node addon.

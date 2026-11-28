@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.argus.vault",
+      "sha256_cert_fingerprints": [
+        "75:52:22:B0:65:B8:52:56:23:FA:EF:5B:AF:C8:55:C5:AE:FF:AA:54:A4:E3:3C:D4:DC:47:DB:19:53:36:89:01"
+      ]
+    }
+  }
+]

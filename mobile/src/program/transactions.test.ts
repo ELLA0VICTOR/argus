@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
 import bs58 from 'bs58';
 import { Buffer } from 'buffer';
 import { DEVNET_GENESIS, confirmSignedTransaction, checkTransaction, parseAmount, restorePendingTransaction, runTransaction, saveTransaction, transactionBusy, type TransactionState } from './transactions.ts';
@@ -45,6 +45,36 @@ test('MWA signing pipeline persists the signature before one preflight-checked s
   assert.equal(result.phase, 'confirmed'); assert.equal(f.broadcasts(), 1); assert(result.signature);
   assert.deepEqual(f.states.map(s => s.phase), ['preparing', 'wallet', 'sending', 'confirming', 'confirmed']);
   assert(!transactionBusy(result));
+});
+
+test('wallet fee adjustments are re-simulated with signatures, persisted and sent exactly once', async () => {
+  const f = fixture(); let simulations = 0;
+  f.connection.simulateTransaction = async (tx, options) => {
+    simulations++;
+    assert.equal((options as { sigVerify?: boolean }).sigVerify, simulations > 1);
+    if (simulations > 1) { assert(tx instanceof VersionedTransaction); assert(tx.signatures.some(signature => signature.some(byte => byte !== 0))); }
+    return { context: { slot: 1 }, value: { err: null, logs: [], accounts: null, unitsConsumed: 1, returnData: null, innerInstructions: [] } };
+  };
+  const result = await runTransaction(f.connection, f.signer.publicKey, [f.ix], async tx => {
+    tx.instructions.unshift(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 150_000 }), ComputeBudgetProgram.setComputeUnitLimit({ units: 500_000 }));
+    return f.sign(tx);
+  }, f.emit, async state => {
+    assert.deepEqual(state.programs, [ComputeBudgetProgram.programId.toBase58(), ComputeBudgetProgram.programId.toBase58(), ARGUS_PROGRAM_ID.toBase58()]);
+    await f.persist(state);
+  });
+  assert.equal(result.phase, 'confirmed'); assert.equal(simulations, 2); assert.equal(f.broadcasts(), 1);
+});
+
+test('a failure after wallet fee adjustment maps the actual Argus index and does not broadcast', async () => {
+  const f = fixture(); let simulations = 0;
+  f.connection.simulateTransaction = async () => ({ context: { slot: 1 }, value: {
+    err: ++simulations > 1 ? { InstructionError: [2, { Custom: 6000 }] } : null,
+    logs: [], accounts: null, unitsConsumed: 1, returnData: null, innerInstructions: [] } });
+  const result = await runTransaction(f.connection, f.signer.publicKey, [f.ix], async tx => {
+    tx.instructions.unshift(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 150_000 }), ComputeBudgetProgram.setComputeUnitLimit({ units: 500_000 }));
+    return f.sign(tx);
+  }, f.emit, f.persist);
+  assert.equal(result.phase, 'failed'); assert.equal(result.message, ARGUS_ERRORS[6000].message); assert.equal(f.broadcasts(), 0);
 });
 
 test('native SecureStore can persist a signed transaction and restore its retry block after restart', async () => {

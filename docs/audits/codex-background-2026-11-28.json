@@ -1,0 +1,32 @@
+{
+  "at": "2026-11-28T15:25:10.408Z",
+  "vault": "Cuu5VfXwp14rxeWS6mL1gevKciGet48ek9pHBki4HqUy",
+  "alert": {
+    "id": "al_a4f3ce4c",
+    "withdrawal": "29xjMD9jn7kJjDXae9cxUnUMWjQphJUdUMSq9AX3vH7W",
+    "status": "cancelled",
+    "risk": "critical",
+    "resolution": {
+      "at": 1795879420,
+      "tx": "581HqtVJGAXuUVGp7fG8MqCWKwvFH89gqvkiEjKrneyBNbm8ZENbnwdmfS4JkNByu8qNJJPixfy7cn3MFSHi2gCF",
+      "by_role": "ai",
+      "freeze_tx": "EGZtjt3dqEaocktVdJLFj6qWwQAoqB82y6jxCqF1nopCafHpH43f82DSaegMqWT54PQetXc3LiRH4pZ3pZAJS3P"
+    },
+    "scam_lookup": {
+      "status": "no_matches",
+      "sources": [],
+      "checked_at": 1795879378
+    },
+    "created_at": "2026-11-28T15:22:58.294Z"
+  },
+  "checks": [
+    "Alert created without test polling the alerts API",
+    "Critical risk retained",
+    "AI cancellation confirmed",
+    "Withdrawal account closed",
+    "Vault frozen",
+    "1000 test dUSDC preserved"
+  ],
+  "balance": "1000000000",
+  "limits": "Background backend observation only; no real phone push/MWA/audio was tested. The first live harness stopped on a transient Neon read timeout; this observer verified the already-created fixture without triggering a scan."
+}

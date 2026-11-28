@@ -6,6 +6,7 @@ import { LiveSentinel, type LiveAlert } from './live.ts';
 import { RESERVED_PROGRAM_ID } from './rules.ts';
 import { boundWithdrawal, canDismissLiveAlert, liveAlertReason } from '../domain/liveProtection.ts';
 import type { VaultView } from '../program/read.ts';
+import { pushRegistrationMessage } from '../domain/push.ts';
 
 const address = () => Keypair.generate().publicKey;
 const vault = address(); const mint = address(); const destination = address(); const request = address();
@@ -17,6 +18,24 @@ const w = { address: request, data: { id: { toString: () => '9007199254740993' }
   ownerEpoch: 2, requestedAt: { toString: () => '100' }, executesAt: { toString: () => '200' } } };
 const view = { vault: { address: vault, data: { mint, ownerEpoch: 2 } }, decimals: 6, withdrawals: [w] } as unknown as VaultView;
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+
+test('live push registration binds the exact wallet, device, vault and operation before posting', async () => {
+  const signer = Keypair.generate(); const token = 'ExpoPushToken[disposableTestToken]'; let posts = 0;
+  let signed = '';
+  const client = new LiveSentinel('https://sentinel.example', async (url, init) => {
+    if (String(url).endsWith('/v1/health')) return response({ ok: true, cluster: 'devnet', program_id: RESERVED_PROGRAM_ID, ai_guardian: address().toBase58(), test_mint: mint.toBase58() });
+    const body = JSON.parse(String(init?.body)); posts++;
+    assert.equal(signed, pushRegistrationMessage(vault.toBase58(), signer.publicKey.toBase58(), token, body.ts, body.nonce, String(url).endsWith('/remove')));
+    assert.equal(body.token, token); assert.equal(body.wallet, signer.publicKey.toBase58());
+    return response({ ok: true, enabled: !String(url).endsWith('/remove') });
+  });
+  const sign = async (message: Uint8Array) => { signed = new TextDecoder().decode(message); return new Uint8Array([...message, ...ed25519.sign(message, signer.secretKey.subarray(0, 32))]); };
+  await client.registerDevice(vault.toBase58(), signer.publicKey.toBase58(), token, false, sign);
+  await client.registerDevice(vault.toBase58(), signer.publicKey.toBase58(), token, true, sign);
+  assert.equal(posts, 2);
+  await assert.rejects(client.registerDevice(vault.toBase58(), signer.publicKey.toBase58(), token, false, async m => new Uint8Array([...m, ...new Uint8Array(64)])), /signature/);
+  assert.equal(posts, 2);
+});
 
 test('live reads bind the requested vault and reject malformed or cross-vault payloads', async () => {
   const client = new LiveSentinel('https://sentinel.example', async (url, init) => {

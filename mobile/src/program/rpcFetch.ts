@@ -7,9 +7,9 @@ const readMethods = new Set(['getAccountInfo', 'getMultipleAccounts', 'getProgra
 export function createRpcFetch(allowPublicFallback: boolean, fetcher: typeof fetch = fetch): typeof fetch {
   let direct = false;
   return async (input, init) => {
-    const request = async (target: Parameters<typeof fetch>[0]) => {
+    const request = async (target: Parameters<typeof fetch>[0] | URL) => {
       const abort = new AbortController(); const timer = setTimeout(() => abort.abort(), 15_000);
-      try { return await fetcher(target, { ...init, signal: abort.signal }); }
+      try { return await fetcher(target instanceof URL ? target.toString() : target, { ...init, signal: abort.signal }); }
       finally { clearTimeout(timer); }
     };
     if (direct) return request(PUBLIC_DEVNET_RPC);

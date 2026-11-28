@@ -1,0 +1,44 @@
+{
+  "name": "Argus",
+  "subtitle": "Your Solana vault. An AI guardian on watch.",
+  "package": "com.argus.vault",
+  "version": "0.1.2",
+  "version_code": 3,
+  "apk_url": "https://expo.dev/artifacts/eas/Lwz-sJLpDmgOHfTguMLvxLJpZCOsVVTly3rsxMZ11a4.apk",
+  "apk_sha256": "0fdb19422682712c15b594732eec9b3416ed24d15ce89847e366225abb469d0f",
+  "short_description": "A self-custodial Solana vault with cancellable withdrawals and an AI guardian.",
+  "description": "Argus is a self-custodial vault on Solana that adds a cancellable waiting period to large withdrawals. Sentinel watches pending requests and can call in the app when activity looks suspicious. Its AI key can cancel or freeze, never transfer funds. Guardians manage recovery and rule changes, while Android actions use Mobile Wallet Adapter. This preview runs on devnet with test tokens only.",
+  "website": "https://tryargus.vercel.app",
+  "privacy_url": "https://tryargus.vercel.app/privacy.html",
+  "terms_url": "https://tryargus.vercel.app/terms.html",
+  "support_email": "kolevella@gmail.com",
+  "contact_email": "kolevella@gmail.com",
+  "language": "English",
+  "icon": "store-assets/icon-512.png",
+  "banner": "store-assets/banner-1200x600.png",
+  "editors_choice": {
+    "headline": "Time to stop a suspicious withdrawal.",
+    "tag": "AI guardian",
+    "graphic": "store-assets/editors-choice-1200x1200.png"
+  },
+  "previews": [
+    "store-assets/previews/01-home.png",
+    "store-assets/previews/02-send.png",
+    "store-assets/previews/03-activity.png",
+    "store-assets/previews/04-guardians.png"
+  ],
+  "preview_format": "Portrait 9:16; 1350x2400; actual Android disconnected-preview captures with plain side padding",
+  "source_url": "https://github.com/ELLA0VICTOR/argus",
+  "support_url": "https://github.com/ELLA0VICTOR/argus/issues",
+  "category_suggestion": "Finance",
+  "release_notes_draft": "Migrated into the official Solana Mobile Expo/web3.js wallet template. Native MWA provider with SecureStore authorization, persistent alert routing and preserved Argus vault/guardian/voice features. Bounded Phantom priority-fee additions are verified and re-simulated before sending. 102 automated tests and 8 targeted deployed-devnet checks pass; physical wallet/audio/push sign-off remains pending.",
+  "not_submitted": true,
+  "owner_inputs_pending": [
+    "review of listing, terms and privacy disclosure",
+    "upload prepared screenshots and save app details",
+    "upload replacement APK 0.1.2 after physical sign-off",
+    "physical wallet/audio/push sign-off",
+    "publisher wallet signatures and any required network fees",
+    "store review"
+  ]
+}

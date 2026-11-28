@@ -13,7 +13,7 @@ export const RPC_URL: string = (import.meta.env.VITE_RPC_URL as string | undefin
 export const WS_URL: string = (import.meta.env.VITE_WS_URL as string | undefined) ?? "wss://api.devnet.solana.com";
 
 /** Standalone Android devnet preview: embedded bundle, no Metro server required. */
-export const APK_URL: string | null = "https://expo.dev/artifacts/eas/H-EnfZuI-_t3FbopjKywARvkT7H0KrEO8Zyo-SxYMGM.apk";
+export const APK_URL: string | null = "https://expo.dev/artifacts/eas/Uuw9n1Qqln925JGOGqlO4Z6C3dkr5vk7QyPC42i0ASE.apk";
 /** Set once the Solana dApp Store listing is live. */
 export const DAPP_STORE_URL: string | null = null;
 /** Public repo, once Victor makes it public. */

@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-28T15:08:12.710Z",
+  "vault": "7YR5o7yf3y93dohfAPrRWLD6w5k1zM73BCXaSVkTGdUt",
+  "owner": "46aWSssSxkWaKhUEmu2iqRPuaznzKKYKXAA7KcShHVLf",
+  "checks": [
+    "Five simultaneous faucet requests pay once",
+    "New wallet receives 0.2 devnet SOL",
+    "Create real empty devnet vault",
+    "Six simultaneous registrations respect five-device cap",
+    "Registration nonce replay refused",
+    "Changed device token invalidates signature",
+    "Non-member cannot register",
+    "Owner removes own registration with scoped signature",
+    "Unused devnet SOL returned to funder"
+  ],
+  "faucet_signature": "48SoK35QwPaMyh8Rf5LSpdim4v1iX36TFw4dgiMwcYuGWRqGdJiVAmydLR5coBfb22cJWL7U4K2HHtCUYk5VoPKh",
+  "creation_signature": "3UFfm2Cy9jQhqSbdgWQjRPakafuJSb7vQh6yqv4uazfaPBuHt7HGRtfRzYdg84jWzXCqc82xfYwPBF9Jz1P4EhT9",
+  "limits": "Local throwaway signers, synthetic device tokens; no physical push delivery or MWA approval tested. Fake subscriptions removed after check.",
+  "return_signature": "4gkuc35qxVHERiLqPSNk9eyszwr1GSiWDuwNzDaGfeZmZhV5cjidedXYBXxY5i25fJXg81219UWLfhEAfaiW5W8D",
+  "fixture_cleanup": {
+    "synthetic_devices_removed": 8
+  }
+}

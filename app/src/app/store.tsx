@@ -13,6 +13,7 @@ export type Role = "owner" | "guardian";
 export interface Signal { id: string; label: string; weight: number }
 
 export interface Withdrawal {
+  scamLookup?: unknown;
   id: number;
   pda: string;
   amount: bigint;

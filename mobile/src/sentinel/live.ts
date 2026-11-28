@@ -1,9 +1,10 @@
 import { PublicKey } from '@solana/web3.js';
 import type { SentinelAlert, WatchLog } from './types.ts';
 import { RESERVED_PROGRAM_ID, signatureFromSignedPayload } from './rules.ts';
+import { isExpoPushToken, pushRegistrationMessage } from '../domain/push.ts';
 
 export const HOSTED_SENTINEL_URL = 'https://argus-sentinel-six.vercel.app';
-export type LiveAlert = SentinelAlert & { act_at: number | null };
+export type LiveAlert = SentinelAlert & { act_at: number | null; scam_lookup?: unknown };
 const idPattern = /^[a-zA-Z0-9_-]{1,128}$/;
 const uint = (value: unknown): value is string => typeof value === 'string' && value.length <= 20 && /^\d+$/.test(value) && BigInt(value) <= (1n << 64n) - 1n;
 const time = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
@@ -77,5 +78,16 @@ export class LiveSentinel {
     const data = await this.request('/v1/faucet', { wallet });
     if (data?.ok !== true || typeof data.sig !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(data.sig)) throw new Error('Could not verify the faucet response. Check your wallet before retrying.');
     return data as { ok: true; sig: string; dusdc: string; sol: number };
+  }
+  async registerDevice(vault: string, wallet: string, token: string, remove: boolean, sign: (message: Uint8Array) => Promise<Uint8Array>) {
+    if (!address(vault) || !address(wallet) || !isExpoPushToken(token)) throw new Error('Invalid notification registration.');
+    await this.health();
+    const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const ts = Math.floor(Date.now() / 1000);
+    const text = new TextEncoder().encode(pushRegistrationMessage(vault, wallet, token, ts, nonce, remove));
+    const signature = signatureFromSignedPayload(await sign(text), text, wallet);
+    const result = await this.request(`/v1/vaults/${vault}/devices${remove ? '/remove' : ''}`, { wallet, token, ts, nonce, signature });
+    if (result?.ok !== true || result.enabled !== !remove) throw new Error('Could not verify notification registration. Try again.');
+    return result as { ok: true; enabled: boolean };
   }
 }

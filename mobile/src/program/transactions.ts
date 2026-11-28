@@ -1,6 +1,7 @@
 import { Connection, PublicKey, Transaction, VersionedTransaction, type TransactionInstruction, type RpcResponseAndContext, type SignatureResult } from '@solana/web3.js';
 import bs58 from 'bs58';
 import { transactionErrorMessage, UNKNOWN_TRANSACTION_MESSAGE } from './errors.ts';
+import { validateWalletTransaction } from './walletTransaction.ts';
 
 export const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 // SecureStore permits only letters, numbers, dots, underscores and hyphens.
@@ -56,37 +57,44 @@ export async function runTransaction(connection: Connection, signer: PublicKey, 
   sign: (transaction: Transaction) => Promise<Transaction>, emit: (state: TransactionState) => void,
   persistPending?: (state: TransactionState) => Promise<void>): Promise<TransactionState> {
   let state: TransactionState = { phase: 'preparing' };
+  let programs = instructions.map(ix => ix.programId.toBase58());
   const update = (next: TransactionState) => { state = next; emit(next); return next; };
   update(state);
   try {
     await requireDevnet(connection);
     const recent = await connection.getLatestBlockhash('confirmed');
     const tx = new Transaction({ feePayer: signer, ...recent }).add(...instructions);
-    const programs = instructions.map(ix => ix.programId.toBase58());
     const simulation = await connection.simulateTransaction(new VersionedTransaction(tx.compileMessage()), { commitment: 'confirmed', sigVerify: false });
     if (simulation.value.err) return update({ phase: 'failed', message: transactionErrorMessage({ err: simulation.value.err, logs: simulation.value.logs }, programs) });
     const message = tx.serializeMessage();
     update({ phase: 'wallet', ...recent, programs });
     const signed = await sign(tx);
-    if (!signed.serializeMessage().equals(message) || !signed.verifySignatures()) throw new Error('The wallet returned a changed or invalid transaction.');
-    if (!signed.signature) throw new Error('The wallet did not sign the transaction.');
-    const signature = bs58.encode(signed.signature);
+    const checked = validateWalletTransaction(message, signed);
+    programs = checked.programs;
+    if (checked.adjusted) {
+      // Wallet-added fee instructions can also lower the CU budget. Recheck the
+      // exact signed message before persisting/broadcasting it, with real signatures.
+      const exact = new VersionedTransaction(signed.compileMessage(), signed.signatures.map(entry => entry.signature!));
+      const simulation = await connection.simulateTransaction(exact, { commitment: 'confirmed', sigVerify: true });
+      if (simulation.value.err) return update({ phase: 'failed', message: transactionErrorMessage({ err: simulation.value.err, logs: simulation.value.logs }, programs) });
+    }
+    const signature = bs58.encode(signed.signature!);
     update({ phase: 'sending', signature, ...recent, programs });
     await persistPending?.(state); // Keep the signature before broadcast, including across an app restart.
     const returned = await connection.sendRawTransaction(signed.serialize(), { skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 0 });
     if (returned !== signature) return update({ ...state, phase: 'unknown', message: 'The RPC returned an unexpected signature. Check status before retrying.' });
     update({ ...state, phase: 'confirming' });
     const result = await confirmSignedTransaction(connection, signature, recent.lastValidBlockHeight);
-    if (result.value.err) return update({ ...state, phase: 'failed', message: transactionErrorMessage(result.value.err, instructions.map(ix => ix.programId.toBase58())) });
+    if (result.value.err) return update({ ...state, phase: 'failed', message: transactionErrorMessage(result.value.err, programs) });
     return update({ ...state, phase: 'confirmed', message: 'Confirmed on Solana devnet.' });
   } catch (error) {
-    const mapped = transactionErrorMessage(error, instructions.map(ix => ix.programId.toBase58()));
+    const mapped = transactionErrorMessage(error, programs);
     if (state.signature && mapped === UNKNOWN_TRANSACTION_MESSAGE) {
       return update({ ...state, phase: 'unknown', message: 'Confirmation is uncertain. Check this transaction before sending another.' });
     }
     const raw = error instanceof Error ? error.message : '';
     const message = mapped !== UNKNOWN_TRANSACTION_MESSAGE ? mapped
-      : /changed|invalid transaction|devnet RPC|did not sign/.test(raw) ? raw
+      : /changed|invalid transaction|devnet RPC|did not sign|priority fee/.test(raw) ? raw
       : state.phase === 'wallet' ? 'The wallet request was declined or interrupted. You can try again.'
       : 'Could not prepare the transaction. Check your connection and retry.';
     return update({ ...state, phase: 'failed', message });

@@ -1,0 +1,95 @@
+{
+  "format": "9:16 portrait",
+  "source": "Actual Android captures supplied by Victor; disconnected preview labels retained.",
+  "method": "Centered original pixels on a plain canvas. No crop, resampling, UI edits or fabricated balances.",
+  "screenshots": [
+    {
+      "screen": "home",
+      "original_filename": "Screenshot_20261128-165648.jpg",
+      "original_size": [
+        1080,
+        2400
+      ],
+      "file": "release/store-assets/previews/01-home.png",
+      "size": [
+        1350,
+        2400
+      ],
+      "padding": {
+        "left": 135,
+        "right": 135,
+        "top": 0,
+        "bottom": 0
+      },
+      "original_pixels_preserved": true,
+      "bytes": 332675,
+      "sha256": "0e551ca2587d4c095f35a2e48fe6ad68a4e141f011fde608b6e16108f1e5b3a9"
+    },
+    {
+      "screen": "send",
+      "original_filename": "Screenshot_20261128-165653.jpg",
+      "original_size": [
+        1080,
+        2400
+      ],
+      "file": "release/store-assets/previews/02-send.png",
+      "size": [
+        1350,
+        2400
+      ],
+      "padding": {
+        "left": 135,
+        "right": 135,
+        "top": 0,
+        "bottom": 0
+      },
+      "original_pixels_preserved": true,
+      "bytes": 310057,
+      "sha256": "baf2b43d94b20fa192c8f29ae402505bf19278ef0ff747ddd2d8342e90545e75"
+    },
+    {
+      "screen": "activity",
+      "original_filename": "Screenshot_20261128-165723.jpg",
+      "original_size": [
+        1080,
+        2400
+      ],
+      "file": "release/store-assets/previews/03-activity.png",
+      "size": [
+        1350,
+        2400
+      ],
+      "padding": {
+        "left": 135,
+        "right": 135,
+        "top": 0,
+        "bottom": 0
+      },
+      "original_pixels_preserved": true,
+      "bytes": 341810,
+      "sha256": "47e77728d3613e21e02b6206ae49ece54f0640cf8549362091e90e56b52daad8"
+    },
+    {
+      "screen": "guardians",
+      "original_filename": "Screenshot_20261128-165727.jpg",
+      "original_size": [
+        1080,
+        2400
+      ],
+      "file": "release/store-assets/previews/04-guardians.png",
+      "size": [
+        1350,
+        2400
+      ],
+      "padding": {
+        "left": 135,
+        "right": 135,
+        "top": 0,
+        "bottom": 0
+      },
+      "original_pixels_preserved": true,
+      "bytes": 361314,
+      "sha256": "7c86a83b12975eadf1d4eb09cb8a84c469c6c6ccc47844dda8e41e413cebcbe8"
+    }
+  ]
+}

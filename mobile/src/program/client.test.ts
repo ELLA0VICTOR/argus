@@ -8,7 +8,7 @@ import { AccountLayout, MintLayout, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { Buffer } from 'buffer';
 import { ArgusClient, ARGUS_PROGRAM_ID, integer,
   type GovAction, type Proposal, type RecordAt, type Vault, type Withdrawal } from './client.ts';
-import { readVault } from './read.ts';
+import { readVault, readWalletVaults } from './read.ts';
 import { DEVNET_GENESIS } from './transactions.ts';
 
 const pk = (byte: number) => new PublicKey(Buffer.alloc(32, byte));
@@ -53,6 +53,18 @@ function verifyInstruction(ix: TransactionInstruction, name: string) {
   assert.equal(decoded?.name, name);
   return decoded!.data as Record<string, unknown>;
 }
+
+test('new-wallet discovery returns an empty result and keeps transport failure distinct', async t => {
+  const connection = new Connection('https://devnet.example'); const local = new ArgusClient(connection);
+  connection.getGenesisHash = async () => DEVNET_GENESIS;
+  t.mock.method(connection, 'getProgramAccounts', async (_program: PublicKey, options: unknown) => {
+    assert.equal(typeof options, 'object'); assert.equal((options as { filters?: unknown[] }).filters?.length, 1);
+    return [];
+  });
+  assert.deepEqual(await readWalletVaults(local, pk(99)), []);
+  connection.getProgramAccounts = async () => { throw new Error('RPC offline'); };
+  await assert.rejects(readWalletVaults(local, pk(99)), /RPC offline/);
+});
 
 test('vendored JSON and TS exactly match the announced generated files', () => {
   assert.equal(ARGUS_PROGRAM_ID.toBase58(), '4LH7ikNGVVNaemB7eaLGUMbwSBHHqA2hKXTdrfhgD6nh');

@@ -2,7 +2,8 @@
 // (https://vercel.com/docs/build-output-api). Vercel runs this as the build
 // command and serves .vercel/output as is: every path goes to the function.
 import { build } from "esbuild";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { fileURLToPath } from 'node:url';
 
 const out = ".vercel/output";
 const fn = `${out}/functions/index.func`;
@@ -16,6 +17,8 @@ await build({
   platform: "node",
   format: "esm",
   target: "node22",
+  // Use the maintained JS path rather than the vulnerable optional Node addon.
+  alias: { 'bigint-buffer': fileURLToPath(new URL('../node_modules/bigint-buffer/dist/browser.js', import.meta.url)) },
   // CommonJS dependencies inside an ESM bundle expect require, __filename and
   // __dirname (e.g. "bindings", which looks for optional native add-ons).
   banner: {
@@ -38,5 +41,6 @@ writeFileSync(
   `${fn}/.vc-config.json`,
   JSON.stringify({ runtime: "nodejs22.x", handler: "index.mjs", launcherType: "Nodejs", shouldAddHelpers: false, supportsResponseStreaming: true, maxDuration: 60 }, null, 2),
 );
-writeFileSync(`${out}/config.json`, JSON.stringify({ version: 3, routes: [{ src: "/(.*)", dest: "/index" }] }, null, 2));
+const projectConfig = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+writeFileSync(`${out}/config.json`, JSON.stringify({ version: 3, routes: [{ src: "/(.*)", dest: "/index" }], crons: projectConfig.crons ?? [] }, null, 2));
 console.log("Vercel output ready in", out);

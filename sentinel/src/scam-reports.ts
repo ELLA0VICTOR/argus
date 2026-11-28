@@ -6,7 +6,7 @@ export type ScamReports = { status: 'matches' | 'no_matches' | 'unavailable' | '
   sources: { url: string; title: string }[] };
 const endpoint = 'https://api.firecrawl.dev/v2/search';
 const MAX_RESPONSE = 512_000;
-const reportHosts = ['chainabuse.com', 'scam.sniffer.io', 'slowmist.com', 'slowmist.io', 'certik.com', 'rekt.news', 'blockaid.io'];
+const reportHosts = ['chainabuse.com', 'scamsniffer.io', 'slowmist.com', 'slowmist.io', 'certik.com', 'rekt.news', 'blockaid.io'];
 export function reportUrl(raw: unknown): string | null {
   try {
     const u = new URL(String(raw));

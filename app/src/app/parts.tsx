@@ -157,6 +157,7 @@ export function WithdrawalRow({ w }: { w: Withdrawal }) {
               <div className="overflow-hidden">
                 <div className="mt-3 max-w-[640px] space-y-3 rounded-2xl bg-panel p-4 text-[14px] leading-relaxed text-muted">
                   {w.reason && <p className="text-fg">{w.reason}</p>}
+                  <ScamReportLinks value={w.scamLookup} />
                   {w.signals.length > 0 && (
                     <ul className="space-y-1.5">
                       {w.signals.map((s) => (
@@ -229,3 +230,4 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
 }
 
 export { shortAddr };
+import { ScamReportLinks } from '../components/ScamReportLinks';

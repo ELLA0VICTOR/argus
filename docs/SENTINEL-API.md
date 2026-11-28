@@ -316,10 +316,35 @@ Approved by Victor on 2026-11-27. They cover what the live build does today. The
 
 **Other live routes**
 
-- `POST /v1/faucet { wallet }`: 1,000 test dUSDC, plus 0.1 SOL if the wallet holds under 0.05 SOL. Once per wallet per 12 h, and 5 per address per day.
+- `POST /v1/faucet { wallet }`: 1,000 test dUSDC, plus **0.2 devnet SOL** if the wallet holds under 0.1 SOL and funding/caps permit. Once per wallet per 12 h, and 5 per visitor per day. Grants are serialized across instances; uncertain transfers retain their claim instead of paying again. The 1-SOL reserve includes conservative fee/rent headroom.
 - `POST /v1/rpc/devnet`: a JSON-RPC relay to the private devnet RPC. It enforces a method allowlist, scans only for the Argus program, and caps batches at 25.
 - The web demo's routes are under `/v1/demo/*` (see `docs/HANDOFF.md`).
 
 ## Error codes
 
 `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `BAD_SIGNATURE`, `NONCE_EXPIRED`, `NONCE_USED`, `NOT_VAULT_MEMBER`, `GUARDIAN_REQUIRED`, `VAULT_NOT_FOUND`, `ALERT_NOT_FOUND`, `INVALID_PHONE`, `RATE_LIMITED`, `INTERNAL`.
+
+## 2026-11-28: Android notification extension and report evidence
+
+The following payloads are the implemented hackathon registration extension, rather than the earlier draft bearer-token/device-secret schema. No phone number, SMS step or general SIWS session is needed for it.
+
+- `POST /v1/vaults/:vault/devices` with `{ wallet, token, ts, nonce, signature }` registers/renews an Expo token for 90 days.
+- `POST /v1/vaults/:vault/devices/remove` uses the same fields but signs the remove operation.
+- `ts` is a unix second within five minutes; `nonce` is 16 random bytes encoded as 32 lowercase hex characters and is single-use per wallet. `signature` is base58 Ed25519 over this exact UTF-8 text, with LF line breaks and no trailing newline:
+
+```text
+Argus: register Android alerts
+Vault: <vault>
+Wallet: <wallet>
+Token: <ExpoPushToken[...]>
+Time: <ts>
+Nonce: <nonce>
+```
+
+For removal the first line is `Argus: remove Android alerts`. Registration requires a current owner/guardian of the canonical program-owned vault; the AI cannot register. A former member can still remove their own subscription. A token is scoped to the exact wallet and vault. The cap of five active devices is enforced under a per-wallet/vault database lock, including concurrent requests. No signature can request a transaction or pick a payment destination.
+
+High/critical alerts enqueue a unique notification per subscribed device. The outbox rechecks chain membership, retries failures, removes unregistered tokens and checks Expo receipts. A notification contains generic lock-screen text and routing hints `{ type:"withdrawal_alert", alert_id, vault, url:"argus://alert/<id>" }`; the app fetches and binds the actual on-chain context. A late notification for a resolved alert uses activity text and opens activity rather than starting an expired call. Expo tickets do not prove a phone received it.
+
+The existing authenticated Helius raw-devnet webhook is the background trigger; first retry is scheduled within the request lifetime. `POST /internal/push/drain` accepts a worker bearer secret for further retries/receipts. A daily Vercel cleanup calls its GET form with `CRON_SECRET`; configure that environment variable. Daily cleanup is not the real-time detection mechanism.
+
+When `FIRECRAWL_API_KEY` is configured, alerts gain optional `scam_lookup: { status, checked_at, sources:[{url,title}] }`. Status is `matches`, `no_matches`, `unavailable` or `unconfigured`. It searches the recipient wallet's exact address, restricts evidence sources, caps response size/time and caches results. Evidence runs independently after protective scheduling. A mention may concern a victim and has no automatic risk-score weight; no report does not imply safety. Web/mobile show only validated HTTPS evidence links.

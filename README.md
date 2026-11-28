@@ -43,7 +43,7 @@
 | **Program (devnet)** | [`4LH7ikNGVVNaemB7eaLGUMbwSBHHqA2hKXTdrfhgD6nh`](https://explorer.solana.com/address/4LH7ikNGVVNaemB7eaLGUMbwSBHHqA2hKXTdrfhgD6nh?cluster=devnet) |
 | **Web app** | [tryargus.vercel.app/app](https://tryargus.vercel.app/app). Connect a wallet on devnet, or explore the labelled preview. |
 | **"Steal my wallet" demo** | [tryargus.vercel.app/demo](https://tryargus.vercel.app/demo). A fresh devnet vault holds 12,000 test dUSDC, and you get its disposable owner key. Try the instant drain or delayed withdrawal: the program enforces its rules, and Sentinel reacts to the pending request. Answer a real ElevenLabs voice call in the browser, or scan the QR to take it on your phone. Say "cancel" to cancel and freeze on-chain. No wallet or sign-up needed. Rejected attacks are simulated; accepted moves are real devnet transactions. |
-| **Android app** | [Download standalone APK](https://expo.dev/artifacts/eas/H-EnfZuI-_t3FbopjKywARvkT7H0KrEO8Zyo-SxYMGM.apk) · [Build details](https://expo.dev/accounts/vickytor/projects/argus-mobile/builds/0fa26674-a2b1-4508-b04e-1710ec2677d9) · [Setup](mobile/README.md). No Metro or laptop required. Phone wallet/audio sign-off is pending. |
+| **Android app** | [Download standalone APK](https://expo.dev/artifacts/eas/Uuw9n1Qqln925JGOGqlO4Z6C3dkr5vk7QyPC42i0ASE.apk) · [Build details](https://expo.dev/accounts/vickytor/projects/argus-mobile/builds/f8e2cc60-b91d-4ab8-b090-9395386a4b94) · [Setup](mobile/README.md). No Metro or laptop required. Phone wallet/audio sign-off is pending. |
 | **Sentinel** | [Hosted service health](https://argus-sentinel-six.vercel.app/v1/health?deep=1), including database and RPC checks. |
 
 > **Devnet only.** Argus has not been audited by a third party. Use test tokens.
@@ -78,7 +78,7 @@ Argus brings the safety of a bank hold to self-custody, enforced by a Solana pro
 ## How Argus works
 
 1. **Large withdrawals wait.** `request_withdrawal` creates a pending withdrawal with a public countdown. Nothing moves until it matures.
-2. **Sentinel watches pending withdrawals.** Current scoring uses the destination's on-chain history, lookalike checks, the share of the vault, first-time destinations and the time of day. Public scam-report lookups through Firecrawl are planned, not yet implemented.
+2. **Sentinel watches pending withdrawals.** Current scoring uses the destination's on-chain history, lookalike checks, the share of the vault, first-time destinations and the time of day. Firecrawl enrichment searches exact recipient-wallet mentions in public security reports and retains evidence links. It runs after protection is scheduled, never labels missing reports as safe, and never weakens the on-chain risk floors. Hosted use requires the server's `FIRECRAWL_API_KEY`.
 3. **It calls in the app.** A critical real-vault alert opens the ElevenLabs call while the app is active. Cancel uses the connected wallet; standing down a critical alert requires a guardian's signed dismissal. Sentinel can cancel and freeze a critical alert still unresolved after 40 seconds. In the isolated demo, the voice decision goes to Sentinel; no answer within 90 seconds triggers its protective action. Calls use internet audio, not SMS or Twilio.
 4. **Guardians recover.** The guardian threshold rotates the owner key. That bumps `owner_epoch`, which voids every withdrawal the old key requested.
 
@@ -116,7 +116,7 @@ flowchart LR
 | **Program** | Holds the funds and enforces every rule: delays, allowance, roles, governance, epochs. It's the security boundary. |
 | **Sentinel** | Node service. Watches pending withdrawals, scores risk from on-chain signals, alerts the owner, and signs cancel or freeze with a key that can do nothing else. It also runs the live demo. |
 | **Web app** | Landing page, the vault app (home, send, activity, guardians, settings) and the live demo. |
-| **Android app** | Native vault actions and signed decisions through Mobile Wallet Adapter; foreground monitoring, in-app voice and validated alert deep links. Background push still needs backend delivery and FCM credentials. |
+| **Android app** | Native vault actions and signed decisions through Mobile Wallet Adapter; foreground monitoring, in-app voice, signed notification registration and validated alert deep links. Firebase/Expo credentials are configured; the notification-enabled APK and actual phone delivery need sign-off. |
 
 ## The program
 
@@ -201,7 +201,7 @@ The web app finds Sentinel through `VITE_SENTINEL_URL` (default `http://localhos
 
 ### Android app
 
-Install the [standalone APK](https://expo.dev/artifacts/eas/H-EnfZuI-_t3FbopjKywARvkT7H0KrEO8Zyo-SxYMGM.apk) on Android, install an MWA-compatible wallet such as Solflare, and select devnet. Use test tokens only. Development/build commands and the complete feature list are in [`mobile/README.md`](mobile/README.md).
+Install the [standalone APK](https://expo.dev/artifacts/eas/Uuw9n1Qqln925JGOGqlO4Z6C3dkr5vk7QyPC42i0ASE.apk) on Android, install an MWA-compatible wallet such as Solflare, and select devnet. Use test tokens only. Development/build commands and the complete feature list are in [`mobile/README.md`](mobile/README.md).
 
 Mobile validation recorded on 2026-11-27: **75/75 automated tests**, **29/29 live devnet SDK/service checks**, TypeScript and Android export pass. The APK's ZIP integrity, embedded bundle and merged permissions were checked. These do not replace physical wallet, microphone/audio and interrupted-session tests. See the [mobile audit](docs/audits/codex-mobile-final.md) and [APK metadata](docs/audits/codex-mobile-apk-preview-2026-11-27.json).
 
@@ -213,10 +213,14 @@ Build output, dependencies, keys and `.env` files are gitignored. Font files and
 argus/
 ├── app/                               # web app (React + Vite + Tailwind)
 │   ├── public/
+│   │   ├── .well-known/
+│   │   │   └── assetlinks.json
 │   │   ├── img/
 │   │   │   ├── hero-dawn-640.webp
 │   │   │   └── hero-dawn.webp
-│   │   └── favicon.svg
+│   │   ├── favicon.svg
+│   │   ├── privacy.html
+│   │   └── terms.html
 │   ├── src/
 │   │   ├── app/                       # vault app: shell, store, pages
 │   │   │   ├── live/
@@ -239,6 +243,7 @@ argus/
 │   │   │   ├── AmountInput.tsx
 │   │   │   ├── Icon.tsx
 │   │   │   ├── Logo.tsx
+│   │   │   ├── ScamReportLinks.tsx
 │   │   │   └── ui.tsx
 │   │   ├── demo/                      # "steal my wallet" live demo
 │   │   │   ├── DemoPage.tsx
@@ -274,17 +279,22 @@ argus/
 │   ├── audits/                        # internal audit rounds + devnet verification
 │   │   ├── claude-r1.md
 │   │   ├── claude-sentinel-r1.md
+│   │   ├── codex-background-2026-11-28.json
+│   │   ├── codex-dependencies-2026-11-28.json
 │   │   ├── codex-devnet-2026-11-27.md
 │   │   ├── codex-mobile-apk-2026-11-27.json
+│   │   ├── codex-mobile-apk-2026-11-28.json
 │   │   ├── codex-mobile-apk-preview-2026-11-27.json
 │   │   ├── codex-mobile-dependencies-2026-11-27.json
 │   │   ├── codex-mobile-final.md
 │   │   ├── codex-mobile-live-2026-11-27.json
+│   │   ├── codex-mobile-push-2026-11-28.json
 │   │   ├── codex-r1-manifest-final.json
 │   │   ├── codex-r1-manifest.json
 │   │   ├── codex-r1-reconciliation.md
 │   │   ├── codex-r1.md
-│   │   └── codex-sentinel-2026-11-27.md
+│   │   ├── codex-sentinel-2026-11-27.md
+│   │   └── codex-solflare-review-2026-11-28.md
 │   ├── AUDIT-CHECKLIST.md
 │   ├── CONTEXT.md
 │   ├── DEMO-SCRIPT.md
@@ -301,11 +311,20 @@ argus/
 │   │   ├── icon.png
 │   │   ├── icon.svg
 │   │   └── notification-icon.png
+│   ├── release/
+│   │   ├── store-assets/
+│   │   │   ├── banner-1200x600.png
+│   │   │   └── icon-512.png
+│   │   ├── README.md
+│   │   ├── STORE-FORM.md
+│   │   └── store-listing.json
 │   ├── scripts/
 │   │   ├── brand-assets.mjs
 │   │   ├── build-android.mjs
 │   │   ├── smoke-live.ts
-│   │   └── smoke-sentinel.ts
+│   │   ├── smoke-push.ts
+│   │   ├── smoke-sentinel.ts
+│   │   └── store-assets.mjs
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── AppChrome.tsx
@@ -315,6 +334,8 @@ argus/
 │   │   │   ├── Intro.tsx
 │   │   │   ├── NativeVoice.tsx
 │   │   │   ├── ProposalComposer.tsx
+│   │   │   ├── PushSettings.tsx
+│   │   │   ├── ScamReports.tsx
 │   │   │   ├── SignalIcon.tsx
 │   │   │   ├── TransactionNotice.tsx
 │   │   │   ├── ui.tsx
@@ -326,6 +347,7 @@ argus/
 │   │   │   ├── guardianCall.test.ts
 │   │   │   ├── guardianCall.ts
 │   │   │   ├── liveProtection.ts
+│   │   │   ├── push.ts
 │   │   │   ├── userMessage.ts
 │   │   │   ├── vaultMetrics.test.ts
 │   │   │   └── vaultMetrics.ts
@@ -445,7 +467,12 @@ argus/
 │   │   ├── handler.ts
 │   │   ├── keys.ts
 │   │   ├── limits.ts
+│   │   ├── push-protocol.test.ts
+│   │   ├── push-protocol.ts
+│   │   ├── push.ts
 │   │   ├── rpc.ts
+│   │   ├── scam-reports.test.ts
+│   │   ├── scam-reports.ts
 │   │   ├── server.ts
 │   │   ├── setup-keys.ts
 │   │   ├── smoke.ts
@@ -477,7 +504,7 @@ argus/
 - **Known limit.** If a thief holds both the owner key and enough guardian keys to meet the threshold, they can eventually take the funds. Keep keys on separate devices and with separate people.
 - **Argus never asks for your seed phrase.** Voice decisions cannot choose arbitrary payment destinations. Normal-vault transactions still require the connected wallet; the demo uses only disposable test keys.
 - **Protection has a defined scope.** A compromised owner can still spend the available allowance and send to already trusted destinations. Keep those limits and trusted addresses conservative. Only assets deposited in an Argus vault receive its withdrawal rules.
-- **Dependency work remains.** The mobile installed production graph reports 3 high and 13 moderate advisories. TOML is patched and Android excludes the vulnerable bigint-buffer Node addon; remaining upstream/Node-tooling advisories are tracked in the mobile audit. The release is not represented as bug-free or production-ready.
+- **Dependency work remains.** The mobile installed production graph now reports 3 high and 4 moderate advisories, reduced from 16 total to 7. TOML, UUID and fingerprint minimatch are updated; Android excludes the bigint-buffer Node addon and stream-json. Web and bundled Sentinel also force bigint-buffer's JS implementation. Upstream/Node-tooling advisories remain tracked; the release is not represented as bug-free or production-ready.
 
 ## Documentation
 
@@ -501,18 +528,19 @@ argus/
 | The owner's real phone rings: scan a QR on `/demo`, take the live ElevenLabs call on your phone, and the laptop follows along | ✅ Built (no phone number or Twilio needed) |
 | Hosting: web and Sentinel on Vercel | ✅ Live: tryargus.vercel.app (full devnet run passes there) |
 | Sentinel watches real vaults: scores each withdrawal, calls you in the app, cancels and freezes critical ones nobody confirms | ✅ Built; devnet checks pass (13 backend, 11 in-browser) |
-| Sentinel: public scam-report lookups | Planned: Firecrawl search and evidence-backed report matching; not implemented or needed for current on-chain risk rules |
+| Sentinel: public scam-report lookups | Deployed/configured: exact-address Firecrawl evidence and source links; a real background alert completed its lookup. Missing reports never imply safety |
 | Web: wallet connection (Phantom, Solflare, Backpack) and test-money faucet | ✅ Built; full devnet run passes (22 checks) |
-| Android app | Standalone APK built; live vault/governance/monitoring/voice implemented; 75 tests + 29 live checks pass. Physical MWA/audio sign-off pending |
-| Background mobile push | Pending: FCM credentials plus Sentinel device registration and delivery; foreground calls and deep-link handling are implemented |
-| Solana dApp Store | Publisher setup, submission and listing pending |
+| Android app | Standalone **0.1.1/code 2 APK published**, Firebase config verified; 77 automated tests + prior 29 live checks pass. Physical MWA/audio sign-off pending |
+| Background mobile push | Backend deployed; signed registration, atomic device cap, durable outbox/retries/receipts, FCM v1 credentials, Helius trigger and daily cleanup configured. 9 API checks + 6 background-protection observations pass; actual phone delivery test pending |
+| Solana dApp Store | Publisher verified; listing text, exact-size icon/banner, public terms/privacy and release kit prepared. Four actual phone screenshots, review/signatures and submission pending |
 | Demo video and hackathon submission | Pending: record the live flow, generate narration and export under 3:00; see [recording plan](docs/DEMO-SCRIPT.md) |
 
 ### Remaining work
 
 1. Run the installed APK on the phone: cold launch without Metro, MWA connect/reject/account switch, signed actions, confirmation recovery, microphone/audio and call-button fallback.
-2. Implement Firecrawl-backed scam-report enrichment. Search the exact recipient wallet address (not just its token account), retain source URLs and checked timestamps, and cache bounded results. A timeout or no report means **unknown**, never "safe". Web content is evidence, not instructions to the signer; it must not weaken existing on-chain risk floors or delay cancel/freeze. Firecrawl supports [search with optional page scraping](https://docs.firecrawl.dev/features/search). This requires service-side configuration and integration tests before a live claim.
-3. Add real background notification registration/delivery and FCM credentials. The draft SIWS/contact routes are not implemented by the hosted service; its legacy mock tests do not make those features live.
-4. Finish device sign-off and dependency remediation, dApp Store submission, the under-three-minute video, and the final hackathon submission. Build completion is not store publication.
+2. Confirm the deployed integrations on the phone. Firecrawl configuration is live and the background test completed a real lookup; fixture tests cover exact matches, bad sources and outages. This is evidence enrichment, not an address safety certificate. Firecrawl supports [search with optional page scraping](https://docs.firecrawl.dev/features/search).
+3. Install the updated notification-enabled APK, enable alerts in Settings and test background delivery/removal. Firebase credentials, the existing Helius webhook and the daily cleanup cron were verified. The earlier draft SIWS/contact routes remain separate and are not used for this wallet-signed registration.
+4. Retry wallet identity verification; the Android/domain association is published and Google's Digital Asset Links check reports linked. Victor reported an explicit Solflare scam block. If it persists, obtain review through official Solflare support. The reason for the wallet's block remains unconfirmed.
+5. Complete the store publisher's account, real contact details, screenshots and wallet approvals using [the release kit](mobile/release/README.md); then finish the video and hackathon submission. Build completion is not store publication. Remaining upstream dependency advisories are documented rather than hidden by incompatible downgrades.
 
-The video plan uses the existing no-sign-up heist and QR phone handoff, shows real cancellation/freeze receipts, and reserves time for the Android/MWA flow. It must not show fabricated scam-report findings or claim that Argus prevents every Web3 hack.
+The video plan uses the existing no-sign-up heist and the **in-browser call on the same screen**, shows real cancellation/freeze receipts, and reserves time for the Android/MWA flow. No filming yourself or QR scan is required. It must not show fabricated scam-report findings or claim that Argus prevents every Web3 hack.

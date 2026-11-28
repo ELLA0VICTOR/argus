@@ -6,8 +6,9 @@ import { PROGRAM_ID, connection } from "./chain.ts";
 import { checkDb, describeError, redact } from "./db.ts";
 import { holdSlot, limit } from "./limits.ts";
 import { timingSafeEqual } from "node:crypto";
-import { faucet } from "./faucet.ts";
+import { faucet, faucetInfo } from "./faucet.ts";
 import { relayRpc } from "./rpc.ts";
+import { registerDevice, processPush } from './push.ts';
 import { dismiss, heliusWebhook, listAlerts, watchlog } from "./watch.ts";
 import { createSession, decide, DemoError, demoPublic, ensureMint, eventsAfter, load, phoneReady, prepareAttack, relayCall, submitAttack, tick, type AttackKind } from "./demo.ts";
 
@@ -141,7 +142,8 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
 
   try {
     if (req.method === "GET" && url.pathname === "/v1/health") {
-      const base = { ok: true, cluster: "devnet", program_id: PROGRAM_ID.toBase58(), ai_guardian: demoPublic.ai, test_mint: (await ensureMint()).toBase58(), version: "0.1.0" };
+      const base = { ok: true, cluster: "devnet", program_id: PROGRAM_ID.toBase58(), ai_guardian: demoPublic.ai, test_mint: (await ensureMint()).toBase58(), version: "0.1.0",
+        faucet: faucetInfo, features: { scam_lookup: process.env.FIRECRAWL_API_KEY ? 'configured' : 'unconfigured', push_registration: true, push_transport: 'expo' } };
       // ?deep=1 also checks the database (host only, never credentials).
       if (url.searchParams.get("deep") === "1") {
         const [db, rpc] = await Promise.all([
@@ -162,6 +164,19 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     if (req.method === "POST" && (url.pathname === "/v1/rpc/devnet" || url.pathname === "/v1/rpc")) {
       const r = await relayRpc(await readJson(req), clientIp(req));
       return json(res, r.status, r.json);
+    }
+
+    if (req.method === 'POST' && parts[0] === 'v1' && parts[1] === 'vaults' && parts[3] === 'devices' &&
+      (parts.length === 4 || (parts.length === 5 && parts[4] === 'remove'))) {
+      limit('push-register', clientIp(req), 10, 60_000);
+      return json(res, 200, await registerDevice(parts[2], await readJson(req), parts[4] === 'remove'));
+    }
+    if ((req.method === 'POST' || req.method === 'GET') && url.pathname === '/internal/push/drain') {
+      const secret = req.method === 'GET' ? process.env.CRON_SECRET : (process.env.PUSH_WORKER_SECRET ?? process.env.CRON_SECRET);
+      const given = Buffer.from(String(req.headers.authorization ?? ''));
+      const expected = Buffer.from(`Bearer ${secret ?? ''}`);
+      if (!secret || given.length !== expected.length || !timingSafeEqual(given, expected)) return fail(res, 401, 'UNAUTHORIZED', 'Worker authorization required.');
+      return json(res, 200, await processPush());
     }
 
     // GET /v1/vaults/:vault/alerts?status=open|all   (scans the vault first, at most every 8 s)
