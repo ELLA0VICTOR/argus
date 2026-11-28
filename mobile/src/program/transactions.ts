@@ -10,6 +10,7 @@ export type TransactionState = {
   phase: 'idle' | 'preparing' | 'wallet' | 'sending' | 'confirming' | 'confirmed' | 'failed' | 'unknown';
   signature?: string; message?: string; blockhash?: string; lastValidBlockHeight?: number;
   programs?: string[];
+  wallet?: string; vault?: string; action?: 'createVault';
 };
 type TransactionStore = { getItemAsync: (key: string) => Promise<string | null>; setItemAsync: (key: string, value: string) => Promise<void> };
 export async function restorePendingTransaction(store: TransactionStore): Promise<TransactionState | null> {
@@ -17,14 +18,17 @@ export async function restorePendingTransaction(store: TransactionStore): Promis
   if (!raw) return null;
   const state = JSON.parse(raw) as TransactionState;
   if (!state || typeof state !== 'object' || !['idle', 'preparing', 'wallet', 'sending', 'confirming', 'confirmed', 'failed', 'unknown'].includes(state.phase)) throw new Error('Stored transaction status is unreadable.');
-  if (['sending', 'confirming', 'unknown'].includes(state.phase)) {
+  if (['sending', 'confirming', 'unknown'].includes(state.phase) || (state.phase === 'confirmed' && state.action === 'createVault')) {
     try {
       if (typeof state.signature !== 'string' || bs58.decode(state.signature).length !== 64 ||
         typeof state.blockhash !== 'string' || bs58.decode(state.blockhash).length !== 32 ||
         !Number.isSafeInteger(state.lastValidBlockHeight) || state.lastValidBlockHeight! <= 0 ||
-        (state.programs !== undefined && (!Array.isArray(state.programs) || state.programs.some(p => bs58.decode(p).length !== 32)))) throw new Error();
+        (state.programs !== undefined && (!Array.isArray(state.programs) || state.programs.some(p => bs58.decode(p).length !== 32))) ||
+        (state.wallet !== undefined && bs58.decode(state.wallet).length !== 32) ||
+        (state.vault !== undefined && bs58.decode(state.vault).length !== 32) ||
+        (state.action === 'createVault' && (!state.vault || !state.wallet))) throw new Error();
     } catch { throw new Error('Stored transaction status is unreadable.'); }
-    return { ...state, phase: 'unknown' };
+    return { ...state, phase: state.phase === 'confirmed' ? 'confirmed' : 'unknown' };
   }
   return null;
 }
@@ -55,10 +59,10 @@ export async function confirmSignedTransaction(connection: Connection, signature
 /** Wallet signs; this app broadcasts to its verified devnet RPC. Never automatically retries a send. */
 export async function runTransaction(connection: Connection, signer: PublicKey, instructions: TransactionInstruction[],
   sign: (transaction: Transaction) => Promise<Transaction>, emit: (state: TransactionState) => void,
-  persistPending?: (state: TransactionState) => Promise<void>): Promise<TransactionState> {
+  persistPending?: (state: TransactionState) => Promise<void>, intent: { vault?: string; action?: 'createVault' } = {}): Promise<TransactionState> {
   let state: TransactionState = { phase: 'preparing' };
   let programs = instructions.map(ix => ix.programId.toBase58());
-  const update = (next: TransactionState) => { state = next; emit(next); return next; };
+  const update = (next: TransactionState) => { state = { wallet: signer.toBase58(), ...intent, ...next }; emit(state); return state; };
   update(state);
   try {
     await requireDevnet(connection);

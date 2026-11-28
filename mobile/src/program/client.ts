@@ -79,7 +79,7 @@ export class ArgusClient {
   private decode<T>(name: 'vault' | 'withdrawal' | 'proposal' | 'trustedAddress', address: PublicKey, info: AccountInfo<Buffer>): RecordAt<T> {
     equal(info.owner, ARGUS_PROGRAM_ID, 'account owner');
     if (info.executable) throw new Error('Expected a data account.');
-    return { address, data: this.program.coder.accounts.decode<T>(name, info.data) };
+    return { address, data: this.program.coder.accounts.decode<T>(name, Buffer.from(info.data)) };
   }
 
   decodeVault(address: PublicKey, info: AccountInfo<Buffer>): RecordAt<Vault> {

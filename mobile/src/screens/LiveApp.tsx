@@ -25,6 +25,8 @@ import { countdown } from '../domain/demo';
 import { colors as c, fonts as f } from '../theme';
 import { userMessage } from '../domain/userMessage';
 import { formatTypedAmount } from '../domain/amountInput';
+import { creationForWallet, knownVaults, rememberVault } from '../domain/knownVaults';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { DEMO_MINT, SENTINEL_AI_GUARDIAN } from '../sentinel/demo';
 import { liveSentinel } from '../sentinel/liveRuntime';
@@ -45,7 +47,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   const [wallet, setWallet] = useState<WalletSession | null>(null);
   const [address, setAddress] = useState('');
   const [vaultChoices, setVaultChoices] = useState<string[]>([]);
-  const [discoveryUnavailable, setDiscoveryUnavailable] = useState(false);
+  const [discoveryNote, setDiscoveryNote] = useState<string | null>(null);
   const [view, setView] = useState<VaultView | null>(null);
   const [tab, setTab] = useState<AppTab>('Home');
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +87,16 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   useEffect(() => { if (active) onBusy(!storageReady || transactionBusy(tx) || pushBusy || !!call); }, [active, storageReady, tx.phase, call, pushBusy, onBusy]);
   const restoreStatus = useCallback(async () => {
     setStorageReady(false);
-    try { const pending = await restorePendingTransaction(SecureStore); if (pending) setTx(pending); setStorageReady(true); setError(null); }
+    try {
+      const pending = await restorePendingTransaction(SecureStore);
+      if (pending) {
+        setTx(pending);
+        if (pending.phase === 'confirmed' && pending.action === 'createVault' && pending.wallet && pending.vault) {
+          await rememberVault(SecureStore, pending.wallet, pending.vault).catch(() => {});
+        }
+      }
+      setStorageReady(true); setError(null);
+    }
     catch { setError('Could not restore transaction status. Sending is paused until this check succeeds.'); }
   }, []);
   useEffect(() => { void restoreStatus(); }, [restoreStatus]);
@@ -93,11 +104,24 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   const refresh = useCallback(async (selected = current.current) => {
     if (!selected) return;
     setLoading(true);
+    let coreLoaded = false;
+    const namePromise = SecureStore.getItemAsync(`argus.vault.${selected}.name`).catch(() => null);
     try {
-      const result = await readVault(client, key(selected));
-      const name = await SecureStore.getItemAsync(`argus.vault.${selected}.name`).catch(() => null);
-      if (current.current === selected) { setDisplayName(name || 'Your'); setView(result); setError(null); }
-    } catch { if (current.current === selected) setError('Could not refresh this devnet vault. Check the address and your connection, then retry.'); }
+      const result = await readVault(client, key(selected), core => {
+        if (current.current !== selected) return;
+        coreLoaded = true;
+        setView(previous => previous?.vault.address.toBase58() === selected
+          ? { ...core, withdrawals: previous.withdrawals, proposals: previous.proposals, trusted: previous.trusted, history: previous.history }
+          : core);
+        setCreating(false); setError(null);
+        void namePromise.then(name => { if (current.current === selected) setDisplayName(name || 'Your'); });
+      });
+      const name = await namePromise;
+      if (current.current === selected) { setDisplayName(name || 'Your'); setView(result); setCreating(false); setError(null); }
+    } catch (e) {
+      console.info('Vault read failed', e instanceof Error ? e.message : 'Unknown read failure');
+      if (current.current === selected) setError(coreLoaded ? 'Your vault is open. Activity details could not load; tap Refresh to retry.' : 'The vault could not load yet. Retry opening it; your transaction status is kept below.');
+    }
     finally { if (current.current === selected) setLoading(false); }
   }, []);
 
@@ -124,24 +148,29 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   }); return () => sub.remove(); }, [active, view, tab, busy, creating]);
 
   async function discover(session: WalletSession) {
-    setDiscoveryUnavailable(false);
+    setDiscoveryNote('Checking your vaults…');
+    const saved = await knownVaults(SecureStore, session.address).catch(() => []);
     try {
-      const choices = (await readWalletVaults(client, key(session.address))).map(v => v.address.toBase58());
+      const choices = [...new Set([...(await readWalletVaults(client, key(session.address))).map(v => v.address.toBase58()), ...saved])];
       setVaultChoices(choices);
-      if (choices.length) { setCreating(false); current.current = choices[0]; setAddress(choices[0]); await refresh(choices[0]); }
-      else setCreating(true);
+      if (choices.length) {
+        setDiscoveryNote(`Found ${choices.length === 1 ? 'your vault' : `${choices.length} vaults`}. Opening…`);
+        setCreating(false); current.current = choices[0]; setAddress(choices[0]); await refresh(choices[0]);
+      } else { setCreating(true); setDiscoveryNote('No vaults found for this wallet yet. You can create one below.'); }
     } catch (e) {
       // A failed lookup is not evidence of an empty wallet. Setup remains available;
       // the user can explicitly retry discovery without a misleading global error.
       console.info('Vault discovery unavailable', e instanceof Error ? e.message : 'Unknown lookup failure');
-      setDiscoveryUnavailable(true);
+      setDiscoveryNote(saved.length ? 'The full vault list is unavailable. Opening your saved vault…' : 'Your vault list could not load. Retry the lookup or open a vault by its address.');
+      if (saved.length) { setVaultChoices(saved); setCreating(false); current.current = saved[0]; setAddress(saved[0]); await refresh(saved[0]); }
     }
   }
   async function connect() {
-    if (lock.current) return;
+    if (lock.current || !storageReady || transactionBusy(tx)) return;
     lock.current = true; setLoading(true); setError(null);
     try {
       const session = await connectWallet(); setWallet(session);
+      setTx({ phase: 'idle' }); setFaucetSignature(null); setWalletBalance(null); setDiscoveryNote(null);
       current.current = ''; setView(null); setAddress(''); setVaultChoices([]); setCreating(true);
       await discover(session);
     }
@@ -154,24 +183,30 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
     catch { setError('Enter a valid vault account address.'); }
   }
 
-  async function perform(build: (signer: PublicKey) => Promise<TransactionInstruction[]>) {
+  async function perform(build: (signer: PublicKey) => Promise<TransactionInstruction[]>, action?: 'createVault') {
     if (!storageReady || lock.current || transactionBusy(tx) || !wallet) return;
     lock.current = true; setError(null); setTx({ phase: 'preparing' });
     try {
       const instructions = await build(key(wallet.address));
       const result = await runTransaction(connection, key(wallet.address), instructions,
         transaction => signWalletTransaction(wallet, transaction), setTx,
-        pending => saveTransaction(SecureStore, pending));
+        pending => saveTransaction(SecureStore, pending), { ...(current.current ? { vault: current.current } : {}), ...(action ? { action } : {}) });
       await saveTransaction(SecureStore, result)
         .catch(() => setError('Transaction status could not be saved. Keep its Explorer link; the on-chain result above still applies.'));
-      if (result.phase === 'confirmed') await refresh();
+      if (result.phase === 'confirmed') {
+        if (action === 'createVault' && result.vault) {
+          setCreating(false); setVaultChoices(previous => [...new Set([result.vault!, ...previous])]);
+          await rememberVault(SecureStore, wallet.address, result.vault).catch(() => console.info('Could not save the confirmed vault discovery hint'));
+        }
+        await refresh();
+      }
       await protection.refresh();
       return result;
     } catch (e) { console.info('Could not prepare transaction', e); const failed: TransactionState = { phase: 'failed', message: userMessage(e, 'Could not prepare this action. Refresh and retry.') }; setTx(failed); return failed; }
     finally { lock.current = false; }
   }
-  function confirm(title: string, body: string, build: (signer: PublicKey) => Promise<TransactionInstruction[]>) {
-    Alert.alert(title, body, [{ text: 'Go back', style: 'cancel' }, { text: 'Review in wallet', onPress: () => { void perform(build); } }]);
+  function confirm(title: string, body: string, build: (signer: PublicKey) => Promise<TransactionInstruction[]>, action?: 'createVault') {
+    Alert.alert(title, body, [{ text: 'Go back', style: 'cancel' }, { text: 'Review in wallet', onPress: () => { void perform(build, action); } }]);
   }
   const fresh = async () => client.fetchVault(key(current.current));
   const v = view?.vault;
@@ -203,7 +238,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   }, [active, view, symbol]);
 
   useEffect(() => {
-    if (!active || !wallet || !view || !role || call || pushBusy || transactionBusy(tx) || protection.error) return;
+    if (!active || !wallet || !view || !view.detailsLoaded || !role || call || pushBusy || transactionBusy(tx) || protection.error) return;
     const alert = protection.alerts.find(a => a.risk === 'critical' && !seenCalls.current.has(a.id) && boundWithdrawal(view, a) && (a.act_at === null || a.act_at > Date.now()));
     if (!alert) return;
     const w = boundWithdrawal(view, alert)!; let alive = true;
@@ -273,8 +308,16 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
           : type === 'close' ? client.closeProposal(signer, latest) : client.executeProposal(signer, latest))];
       });
   }
-  const txNotice = <TransactionNotice state={tx} onCheck={() => { void checkTransaction(connection, tx).then(async state => {
-    setTx(state); await saveTransaction(SecureStore, state); if (state.phase === 'confirmed') await refresh();
+  const createdVault = creationForWallet(tx, wallet?.address);
+  const txNotice = <TransactionNotice state={tx} wallet={wallet?.address} keepVisible={!!createdVault && !view} onCheck={() => { void checkTransaction(connection, tx).then(async state => {
+    setTx(state); await saveTransaction(SecureStore, state);
+    if (state.phase === 'confirmed') {
+      if (state.action === 'createVault' && state.wallet && state.vault) {
+        await rememberVault(SecureStore, state.wallet, state.vault).catch(() => {});
+        if (state.wallet === wallet?.address) { current.current = state.vault; setAddress(state.vault); setCreating(false); setVaultChoices(previous => [...new Set([state.vault!, ...previous])]); }
+      }
+      await refresh();
+    }
   }).catch(() => setError('Could not check confirmation. Keep this signature and try checking again.')); }} />;
 
   let content;
@@ -283,7 +326,14 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
     {wallet && <View style={{ alignItems: 'flex-start', gap: 8 }}><Button title="Get 1,000 test dUSDC" size="small" tone="secondary" busy={faucetBusy} disabled={busy && !faucetBusy} onPress={() => { void claimTestTokens(); }} />
       {faucetSignature && <Copy style={common.muted}>Test tokens sent. Your wallet also gets a little SOL for fees if needed.</Copy>}</View>}
     {!wallet ? <VaultPreview tab={tab} onTab={setTab} onConnect={() => { void connect(); }} onDemo={onLiveDemo} busy={busy} />
+      : createdVault ? <Panel><Copy style={common.title}>{tx.phase === 'confirmed' ? 'Opening your vault' : 'Checking your vault transaction'}</Copy>
+        <Copy style={common.muted}>{tx.phase === 'confirmed' ? 'The transaction is confirmed. Your vault account is loading.' : 'Check this transaction before creating another vault.'}</Copy>
+        <Copy selectable style={common.mono}>{createdVault}</Copy>
+        <Button title="Retry opening vault" busy={loading} disabled={busy} onPress={() => { current.current = createdVault; setAddress(createdVault); void refresh(createdVault); }} />
+        {tx.phase === 'confirmed' && <Button title="Back to your vaults" tone="quiet" disabled={busy} onPress={() => { setTx({phase:'idle'}); setCreating(false); }} />}
+      </Panel>
       : <Panel><Copy style={common.title}>{creating ? 'Set up your vault' : 'Your vaults'}</Copy>
+        {discoveryNote && <Copy accessibilityLiveRegion="polite" style={common.muted}>{discoveryNote}</Copy>}
         {!creating ? <>{vaultChoices.map(selected => <View key={selected} style={{ gap: 8 }}><Copy selectable style={common.mono}>{selected}</Copy><Button title="Open this vault" tone="secondary" disabled={busy} onPress={() => { setView(null); current.current = selected; setAddress(selected); void refresh(selected); }} /></View>)}
           <Field label="Vault address" value={address} onChangeText={setAddress} autoCapitalize="none" autoCorrect={false} placeholder="Paste a vault account address" />
           <Button title="Open vault" busy={loading} disabled={!address.trim()} onPress={() => { void open(); }} />
@@ -317,18 +367,19 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
                 aiGuardian: ai.trim() ? key(ai) : PublicKey.default, safeAddress: key(safe), delaySeconds: d, dailyLimit: limit.trim() === '0' ? 0n : parseAmount(limit, token.decimals) });
               await SecureStore.setItemAsync(`argus.vault.${selected}.name`, vaultName.trim() || 'Your');
               current.current = selected; setAddress(selected); return [ix];
-            })} />
+            }, 'createVault')} />
             <Copy style={[common.muted, { fontSize: 12 }]}>One signature. It costs a little devnet SOL for rent and fees.</Copy>
-            {discoveryUnavailable && <Button title="Check for existing vaults" tone="quiet" disabled={busy} onPress={() => {
+            <Button title="Check for existing vaults" tone="quiet" busy={loading} disabled={busy} onPress={() => {
               if (!wallet || lock.current) return;
               lock.current = true; setLoading(true);
               void discover(wallet).finally(() => { lock.current = false; setLoading(false); });
-            }} />}
+            }} />
             <Button title="Back to your vaults" tone="quiet" disabled={busy} onPress={() => setCreating(false)} /></>}
       </Panel>}
     {txNotice}
   </View>;
   else content = <View style={common.stack}>
+    {!view.detailsLoaded && <Copy accessibilityLiveRegion="polite" style={common.muted}>{loading ? 'Loading vault activity…' : 'Refresh to load pending withdrawals and guardian details.'}</Copy>}
     {tab !== 'Home' && <View style={{ gap: 12 }}><Copy accessibilityRole="header" style={common.title}>{tab}</Copy>
       {tab === 'Activity' && <Copy style={common.muted}>Everything Argus saw and did, newest first.</Copy>}
       {tab === 'Guardians' && <Copy style={common.muted}>Any one guardian can cancel, freeze, or move everything to your safe address. {v.data.threshold} of {v.data.guardianCount} are needed to change keys or rules.</Copy>}
@@ -369,7 +420,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
           </Panel>;
         })}
       </View>}
-      <View style={{ gap: 12 }}><Copy style={s.section}>Waiting to leave</Copy><Panel>{view.withdrawals.length === 0 ? <Copy style={common.muted}>No pending withdrawals.</Copy> : view.withdrawals.slice(0, 3).map((w, i) => <View key={w.address.toBase58()} style={[i > 0 && common.divider, { gap: 12 }]}>
+      <View style={{ gap: 12 }}><Copy style={s.section}>Waiting to leave</Copy><Panel>{view.withdrawals.length === 0 ? <Copy style={common.muted}>{view.detailsLoaded ? 'No pending withdrawals.' : 'Checking pending withdrawals…'}</Copy> : view.withdrawals.slice(0, 3).map((w, i) => <View key={w.address.toBase58()} style={[i > 0 && common.divider, { gap: 12 }]}>
         <Copy style={common.num}>{units(w.data.amount.toString())}</Copy><Copy style={common.muted}>Request {w.data.id.toString()}</Copy>
         <Copy style={[common.mono, { color: c.muted, fontSize: 12 }]}>to {w.data.destination.toBase58().slice(0, 4)}…{w.data.destination.toBase58().slice(-4)}</Copy>
         <WaitProgress requestedAt={Number(w.data.requestedAt.toString()) * 1000} executesAt={Number(w.data.executesAt.toString()) * 1000} now={now} />
@@ -385,7 +436,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
         <Field label="To" value={destination} onChangeText={setDestination} placeholder="Paste a Solana address" autoCapitalize="none" autoCorrect={false} />
         <RouteIndicator selected={sendError ? null : sendMode} waitLabel={delayLabel(numberId(v.data.delaySeconds))} disabled />
         <Copy style={common.muted}>{sendError ?? (!sendMode ? "Argus tells you how it'll go before you sign anything." : sendMode === 'delayed' ? `Waits ${delayLabel(numberId(v.data.delaySeconds))}, then goes. You can cancel it until then.` : sendMode === 'trusted' ? 'Goes now. This is one of your trusted addresses.' : "Goes now. It fits within today's allowance.")}</Copy>
-        <Button title="Continue" disabled={!owner || busy || v.data.frozen || !sendMode || !!sendError} onPress={() => confirm('Review this transfer?', `${amount} ${symbol} to ${destination}. ${sendMode === 'delayed' ? 'The program will hold the request until its delay ends.' : 'This transfer moves tokens immediately.'}`, async signer => {
+        <Button title="Continue" disabled={!view.detailsLoaded || !owner || busy || v.data.frozen || !sendMode || !!sendError} onPress={() => confirm('Review this transfer?', `${amount} ${symbol} to ${destination}. ${sendMode === 'delayed' ? 'The program will hold the request until its delay ends.' : 'This transfer moves tokens immediately.'}`, async signer => {
           const latest = await fresh(); const receiver = key(destination); const value = parseAmount(amount.replace(/,/g, ''), view.decimals);
           if (receiver.equals(latest.address) || receiver.equals(PublicKey.default)) throw new Error('Choose a valid recipient wallet other than the vault.');
           const ata = getAssociatedTokenAddressSync(latest.data.mint, receiver, true);
@@ -400,7 +451,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
       </Panel>}
     </>}
     {tab === 'Activity' && <>
-      {view.withdrawals.length === 0 && <Panel><Copy>No pending withdrawals. Your vault is quiet.</Copy></Panel>}
+      {view.detailsLoaded && view.withdrawals.length === 0 && <Panel><Copy>No pending withdrawals. Your vault is quiet.</Copy></Panel>}
       {view.withdrawals.map(w => <Panel key={w.address.toBase58()}>
         <Copy style={common.amount}>{units(w.data.amount.toString())}</Copy><Copy selectable style={common.mono}>{w.data.destination.toBase58()}</Copy>
         <WaitProgress requestedAt={Number(w.data.requestedAt.toString()) * 1000} executesAt={Number(w.data.executesAt.toString()) * 1000} now={now} />
@@ -424,7 +475,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
           : <Button title="Send" tone="quiet" disabled={!owner || busy || v.data.frozen} onPress={() => { setDestination(record.data.wallet.toBase58()); setTab('Send'); }} />}
       </View>)}</Panel>}
       <Copy style={s.section}>Proposals</Copy>
-      {view.proposals.length === 0 && <Panel><Copy>No open proposals</Copy><Copy style={common.muted}>Changes to keys, limits or trusted addresses show up here for guardians to approve.</Copy></Panel>}
+      {view.detailsLoaded && view.proposals.length === 0 && <Panel><Copy>No open proposals</Copy><Copy style={common.muted}>Changes to keys, limits or trusted addresses show up here for guardians to approve.</Copy></Panel>}
       {view.proposals.map(p => {
         const a = p.data.action; const stale = p.data.guardianEpoch !== v.data.guardianEpoch;
         const ttl = BigInt(client.program.idl.constants?.find(c => c.name === 'proposalTtl')?.value ?? '604800');
@@ -466,12 +517,12 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   </View>;
 
   function account() {
-    Alert.alert('Your wallet', wallet?.address, [
+    Alert.alert('Your wallet', `${wallet?.address ?? ''}\nArgus ${Constants.expoConfig?.version ?? ''} · Solana devnet`, [
       { text: 'Close', style: 'cancel' },
       { text: 'Disconnect', onPress: () => {
         if (busy || lock.current || !wallet) return;
         lock.current = true; setLoading(true);
-        void disconnectWallet(wallet).then(() => { current.current = ''; setWallet(null); setView(null); setCreating(false); setVaultChoices([]); setTab('Home'); setError(null); })
+        void disconnectWallet(wallet).then(() => { current.current = ''; setWallet(null); setView(null); setCreating(false); setVaultChoices([]); setTab('Home'); setError(null); setTx({phase:'idle'}); setFaucetSignature(null); setDiscoveryNote(null); })
           .catch(() => setError('Could not disconnect your wallet. Try again.'))
           .finally(() => { lock.current = false; setLoading(false); });
       } },

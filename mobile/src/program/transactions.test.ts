@@ -96,6 +96,25 @@ test('native SecureStore can persist a signed transaction and restore its retry 
   assert.equal(await restorePendingTransaction(store), null);
 });
 
+test('create-vault intent is persisted before broadcast and its confirmed address survives restart', async () => {
+  const f=fixture(); const vault=Keypair.generate().publicKey.toBase58(); const values=new Map<string,string>();
+  const store={getItemAsync:async(key:string)=>values.get(key)??null,setItemAsync:async(key:string,value:string)=>{values.set(key,value);}};
+  const result=await runTransaction(f.connection,f.signer.publicKey,[f.ix],f.sign,f.emit,async state=>{
+    assert.equal(state.wallet,f.signer.publicKey.toBase58()); assert.equal(state.vault,vault); assert.equal(state.action,'createVault');
+    await saveTransaction(store,state); await f.persist(state);
+  },{vault,action:'createVault'});
+  await saveTransaction(store,result);
+  const recovered=await restorePendingTransaction(store);
+  assert.equal(recovered?.phase,'confirmed'); assert.equal(recovered?.vault,vault); assert.equal(recovered?.wallet,f.signer.publicKey.toBase58());
+});
+
+test('malformed saved create intent cannot masquerade as an openable confirmed vault', async () => {
+  const f=fixture(); const result=await runTransaction(f.connection,f.signer.publicKey,[f.ix],f.sign,f.emit,f.persist,{vault:Keypair.generate().publicKey.toBase58(),action:'createVault'});
+  for(const malformed of [{...result,vault:'bad-key'},{...result,wallet:undefined}]) {
+    await assert.rejects(restorePendingTransaction({getItemAsync:async()=>JSON.stringify(malformed),setItemAsync:async()=>{}}),/unreadable/);
+  }
+});
+
 test('a non-devnet RPC is rejected before a wallet prompt or broadcast', async () => {
   const f = fixture(); f.connection.getGenesisHash = async () => 'mainnet';
   const result = await runTransaction(f.connection, f.signer.publicKey, [f.ix], async () => { throw new Error('must not reach wallet'); }, f.emit);

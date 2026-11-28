@@ -5,15 +5,15 @@ import { transactionUrl, type TransactionState } from '../program/transactions';
 import { userMessage } from '../domain/userMessage';
 import { colors as c, fonts as f } from '../theme';
 
-export function TransactionNotice({ state, onCheck }: { state: TransactionState; onCheck: () => void }) {
+export function TransactionNotice({ state, onCheck, wallet, keepVisible = false }: { state: TransactionState; onCheck: () => void; wallet?: string; keepVisible?: boolean }) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     setHidden(false);
-    if (state.phase !== 'confirmed') return;
+    if (state.phase !== 'confirmed' || keepVisible) return;
     const timer = setTimeout(() => setHidden(true), 6000);
     return () => clearTimeout(timer);
-  }, [state.phase, state.signature]);
-  if (state.phase === 'idle' || hidden) return null;
+  }, [state.phase, state.signature, keepVisible]);
+  if (state.phase === 'idle' || hidden || (state.phase === 'confirmed' && state.wallet && state.wallet !== wallet)) return null;
   const title = { preparing: 'Preparing your transaction', wallet: 'Review in your wallet', sending: 'Sending to devnet',
     confirming: 'Waiting for confirmation', confirmed: 'Transaction confirmed', failed: 'Transaction did not complete', unknown: 'Check transaction status' }[state.phase];
   return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.ink, borderWidth: 1, borderColor: c.line, borderRadius: 16, padding: 16, gap: 8 }}>

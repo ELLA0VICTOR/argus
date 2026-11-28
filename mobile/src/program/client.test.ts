@@ -77,6 +77,8 @@ test('vendored JSON and TS exactly match the announced generated files', () => {
 test('IDL account round trips preserve full u64 values and verify address, owner, bump and discriminator', async () => {
   const info = await account('vault', vault.data);
   assert.equal(client.decodeVault(vault.address, info).data.vaultId.toString(), '18446744073709551615');
+  const rawBytes = { ...info, data: Uint8Array.from(info.data) as Buffer };
+  assert.equal(client.decodeVault(vault.address, rawBytes).data.vaultId.toString(), '18446744073709551615');
   assert.throws(() => client.decodeVault(pk(20), info), /vault PDA/);
   assert.throws(() => client.decodeVault(vault.address, { ...info, owner: SystemProgram.programId }), /account owner/);
   assert.throws(() => client.decodeVault(vault.address, { ...info, executable: true }), /data account/);
@@ -204,4 +206,25 @@ test('recent activity keeps RPC history distinct from empty history and does not
   assert.equal(result.history, null); assert.equal(result.balance, '123456789'); assert.equal(result.decimals, 6);
   assert.equal(result.withdrawals[0].data.requestedAt.toString(), request.data.requestedAt.toString());
   assert.equal(result.vault.address.toBase58(), vault.address.toBase58());
+});
+
+test('verified new-vault account and balance are published before activity finishes or fails', async t => {
+  const connection = new Connection('http://localhost:8899'); const local = new ArgusClient(connection);
+  const vaultAccount = await account('vault',vault.data); const mintData=Buffer.alloc(MintLayout.span);
+  MintLayout.encode({ mintAuthorityOption:0,mintAuthority:PublicKey.default,supply:0n,decimals:6,isInitialized:true,freezeAuthorityOption:0,freezeAuthority:PublicKey.default },mintData);
+  connection.getGenesisHash=async()=>DEVNET_GENESIS;
+  connection.getAccountInfo=async address=>address.equals(vault.address)?vaultAccount:{data:mintData,owner:TOKEN_PROGRAM_ID,executable:false,lamports:1,rentEpoch:0};
+  connection.getTokenAccountBalance=async()=>({context:{slot:1},value:{amount:'0',decimals:6,uiAmount:0}});
+  connection.getSignaturesForAddress=async()=>[];
+  let release!:()=>void; const pending=new Promise<void>(resolve=>{release=resolve;});
+  t.mock.method(connection,'getProgramAccounts',async()=>{await pending;return[];});
+  const shown: {balance:string;detailsLoaded:boolean}[]=[];
+  const reading=readVault(local,vault.address,core=>{shown.push(core);});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(shown[0]?.balance,'0'); assert.equal(shown[0]?.detailsLoaded,false);
+  release(); assert.equal((await reading).detailsLoaded,true);
+  connection.getProgramAccounts=async()=>{throw new Error('Activity index unavailable');};
+  shown.length=0;
+  await assert.rejects(readVault(local,vault.address,core=>{shown.push(core);}),/Activity index/);
+  assert.equal(shown[0]?.balance,'0'); assert.equal(shown[0]?.detailsLoaded,false);
 });

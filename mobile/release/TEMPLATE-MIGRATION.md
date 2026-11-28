@@ -54,3 +54,7 @@ The exact signed adjusted transaction is re-simulated with signature verificatio
 The original Argus mobile code predates this migration. A port cannot retroactively change that history. The submission can accurately say it was **migrated into the official template**, with the evidence above. Only the organizer can decide whether that satisfies “start from.” No organizer message was sent on Victor's behalf.
 
 After installing the replacement APK, retry actual wallet connection/signing and verify notifications, deep links and microphone/audio. Browser and SDK checks do not establish physical device success.
+
+## Later vault-loading follow-up
+
+Victor subsequently completed a real Android MWA creation: transaction `2j1coP1TyMHjhYXDnneWmttKWmaYVLzYvDJ9kCaq36ft6oH2HcARvzoqQtgrk2Guv9yxE7JUCq1nU8xnS4YG6TTY` is finalized at slot 527348138. The remaining loading failure was reproduced in standalone Hermes: Feross Buffer slices lost methods required by Anchor/Borsh. Android now resolves `buffer` imports to the native-safe Buffer already used by QuickCrypto. New creations open their exact account directly, preserve recovery metadata and publish the verified balance before activity finishes. The follow-up passes 109 tests, TypeScript, Expo compatibility, production Android export and an old-fails/new-passes standalone Hermes comparison. See the [follow-up report](../../docs/audits/codex-mobile-vault-loading-2026-11-28.md). Physical replacement-UI, audio and push checks remain distinct from the verified transaction.
