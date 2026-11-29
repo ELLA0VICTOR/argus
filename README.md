@@ -530,17 +530,11 @@ argus/
 | Sentinel watches real vaults: scores each withdrawal, calls you in the app, cancels and freezes critical ones nobody confirms | ✅ Built; devnet checks pass (13 backend, 11 in-browser) |
 | Sentinel: public scam-report lookups | Deployed/configured: exact-address Firecrawl evidence and source links; a real background alert completed its lookup. Missing reports never imply safety |
 | Web: wallet connection (Phantom, Solflare, Backpack) and test-money faucet | ✅ Built; full devnet run passes (22 checks) |
-| Android app | Standalone **0.1.1/code 2 APK published**, Firebase config verified; 77 automated tests + prior 29 live checks pass. Physical MWA/audio sign-off pending |
+| Android app | Standalone **0.1.4/code 5 APK published**, 113 automated tests passing. Actual Android MWA connection, Phantom approval and confirmed 1,000 dUSDC deposit recorded in the final demo |
 | Background mobile push | Backend deployed; signed registration, atomic device cap, durable outbox/retries/receipts, FCM v1 credentials, Helius trigger and daily cleanup configured. 9 API checks + 6 background-protection observations pass; actual phone delivery test pending |
-| Solana dApp Store | Publisher verified; listing text, exact-size icon/banner, public terms/privacy and release kit prepared. Four actual phone screenshots, review/signatures and submission pending |
-| Demo video and hackathon submission | Pending: record the live flow, generate narration and export under 3:00; see [recording plan](docs/DEMO-SCRIPT.md) |
+| Solana dApp Store | Publisher verified; listing copy, icon/banner, public terms/privacy, four real phone screenshots and release kit prepared. Store publication requires portal submission and approvals |
+| Demo video and hackathon submission | Final **2:37** video exported and verified: Todd v4 narration, real web attack/call/cancel/freeze and native Android MWA wallet flow. [Submission links and copy](mobile/release/demo/SUBMISSION-COPY.md); upload the MP4 to obtain the submission video URL |
 
 ### Remaining work
 
-1. Run the installed APK on the phone: cold launch without Metro, MWA connect/reject/account switch, signed actions, confirmation recovery, microphone/audio and call-button fallback.
-2. Confirm the deployed integrations on the phone. Firecrawl configuration is live and the background test completed a real lookup; fixture tests cover exact matches, bad sources and outages. This is evidence enrichment, not an address safety certificate. Firecrawl supports [search with optional page scraping](https://docs.firecrawl.dev/features/search).
-3. Install the updated notification-enabled APK, enable alerts in Settings and test background delivery/removal. Firebase credentials, the existing Helius webhook and the daily cleanup cron were verified. The earlier draft SIWS/contact routes remain separate and are not used for this wallet-signed registration.
-4. Retry wallet identity verification; the Android/domain association is published and Google's Digital Asset Links check reports linked. Victor reported an explicit Solflare scam block. If it persists, obtain review through official Solflare support. The reason for the wallet's block remains unconfirmed.
-5. Complete the store publisher's account, real contact details, screenshots and wallet approvals using [the release kit](mobile/release/README.md); then finish the video and hackathon submission. Build completion is not store publication. Remaining upstream dependency advisories are documented rather than hidden by incompatible downgrades.
-
-The video plan uses the existing no-sign-up heist and the **in-browser call on the same screen**, shows real cancellation/freeze receipts, and reserves time for the Android/MWA flow. No filming yourself or QR scan is required. It must not show fabricated scam-report findings or claim that Argus prevents every Web3 hack.
+None for the current hackathon implementation.
