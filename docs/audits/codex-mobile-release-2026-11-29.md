@@ -1,0 +1,21 @@
+# Final submission fixes — 2026-11-29
+
+This is a narrow release follow-up, not another independent program audit. Victor confirmed Android vault creation/discovery and deposit. Two reported usability defects and the explicit Sentinel deployment failure were fixed without changing program, transaction authorization, account layouts or scoring rules.
+
+- **Background refresh:** `mobile/src/screens/LiveApp.tsx` now distinguishes periodic/app-resume reads from foreground loading. Polls never set the interaction busy flag or publish an incomplete activity snapshot over a complete vault. Failed background reads retain the last verified view. The refresh gate coalesces polls and invalidates old reads before signing, preventing a late pre-transaction response from overwriting the new result.
+- **Wallet continuity:** `mobile/src/services/wallet.ts` exposes the securely hydrated provider account; `LiveApp` restores it and discovers the saved vault after transaction-recovery initialization. This does not invoke a wallet prompt or sign anything. MWA still reauthorizes every signed action and enforces account continuity. Unknown transactions remain blocking; explicit disconnect clears SDK/SecureStore authorization. Saved vault hints are preferred on discovery and still verified on-chain.
+- **Duplicate cron:** `sentinel/vercel.json` previously declared the same job that `scripts/build-vercel.mjs` copied to Build Output. Git deployments merged both and failed. The job is now declared only in Build Output, preserving it for both Git and prebuilt deployments. This narrow backend repair was directly requested by Victor. Commit `3c8a92b` deployed successfully through the Git integration; the prior red status belongs to the failed old commits.
+
+Validation: **113/113 mobile tests**, **5/5 Sentinel tests**, both TypeScript checks, Expo dependency compatibility, production Android export and the web production build pass. Source maps retain the native-safe Buffer and JS bigint implementation. New tests exercise poll coalescing/stale reads, provider-account restoration without signing and continuity rejection after restoration. The actual replacement phone UI remains subject to Victor's final check.
+
+Hosted regression: nine public web routes at desktop and 390px mobile widths return 200, render without horizontal overflow and produce no uncaught page errors. Hosted demo passes **9/9**: rejected drain/trusted bypass, instant allowance, delayed request, incoming-call event, critical score, cancel, freeze and frozen transfer rejection. The final demo state retains 11,900 test dUSDC in the vault after the allowed 100-token spend. This uses the existing disposable demo protocol, not a real user's wallet or proof of native audio.
+
+Health reports database/RPC healthy and Firecrawl configured. A real exact-address Firecrawl lookup returned `no_matches`; this establishes service connectivity, not address safety or positive scam detection. Enrichment has evidence links and unknown/unavailable states and does not weaken protective scoring or delay protective scheduling.
+
+The final phone checklist is `mobile/release/FINAL-PHONE-CHECK.md`. Native microphone/audio, real background push and tapping into the matching alert remain outstanding. No claim of a bug-free app, completed store submission or finished demo video is made. Existing dependency advisories are documented in the mobile README; no dependency rewrite or additional feature scope was introduced before submission.
+
+Build output and downloaded APKs remain outside `docs/audits/`.
+
+## Verified artifact
+
+[Argus 0.1.4 / code 5](https://expo.dev/artifacts/eas/vO4RzHWAJkDHioIGkHoRwNLn5PKdeyGfROtAmu5q-XY.apk), build `994863a0-69e6-49aa-bbd9-5aeae21518eb`, 191,541,126 bytes, SHA-256 `d29a0b7ed3e245600f70085acc3581b3e8870f4f7639774f8cc2484a736eae4e`. Downloaded APK integrity, package/version, embedded Hermes bundle, Firebase configuration, upstream license/revision, four Android ABIs and excluded permissions pass. Signing-certificate identity matches the previous APK; this is not independent cryptographic signature attestation. The app's landing download URL is updated to this artifact. Install over the existing app and perform the final phone checklist; the final UI/audio/push result is not inferred from build success.

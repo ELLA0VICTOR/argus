@@ -4,7 +4,7 @@ diff --git a/app/src/lib/config.ts b/app/src/lib/config.ts
 @@ -15,5 +15,5 @@
  /** Standalone Android devnet preview: embedded bundle, no Metro server required. */
 -export const APK_URL: string | null = "https://expo.dev/artifacts/eas/Uuw9n1Qqln925JGOGqlO4Z6C3dkr5vk7QyPC42i0ASE.apk";
-+export const APK_URL: string | null = "https://expo.dev/artifacts/eas/1NSOVBsu0yfR09xY7wdnpP1HJwtk49IfLGPz6lEtGrg.apk";
++export const APK_URL: string | null = "https://expo.dev/artifacts/eas/vO4RzHWAJkDHioIGkHoRwNLn5PKdeyGfROtAmu5q-XY.apk";
  /** Set once the Solana dApp Store listing is live. */
  export const DAPP_STORE_URL: string | null = null;
  /** Public repo, once Victor makes it public. */

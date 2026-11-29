@@ -1,0 +1,299 @@
+{
+  "at": "2026-11-29T00:27:21.804Z",
+  "sourceCommit": "3c8a92b6de5a062972575c19ef7ad933043c44a0",
+  "scope": "Source and hosted regression; replacement native UI/audio/push require physical checks",
+  "tests": {
+    "mobile": 113,
+    "sentinel": 5,
+    "mobileTypecheck": true,
+    "sentinelTypecheck": true,
+    "expoCompatibility": true,
+    "androidProductionExport": true,
+    "webProductionBuild": true
+  },
+  "hosted": {
+    "at": "2026-11-29T00:24:49.827Z",
+    "checks": [],
+    "health": {
+      "ok": true,
+      "cluster": "devnet",
+      "program_id": "4LH7ikNGVVNaemB7eaLGUMbwSBHHqA2hKXTdrfhgD6nh",
+      "ai_guardian": "DDZHZxxtYEwjttMJMoipr7tXuyPy6BmCCu4ECUi8Jppm",
+      "test_mint": "EXa24Mj3YsFxhhgohtBqYUSgy71AQrd9XtC64pZB9fhQ",
+      "version": "0.1.0",
+      "faucet": {
+        "funder": "DjphNcEikuKAxLiqFP4mf9VBaQGjSpeHU1bMCe5rG6hL",
+        "sol_drip": 0.2,
+        "sol_if_below": 0.1,
+        "reserve_sol": 1
+      },
+      "features": {
+        "scam_lookup": "configured",
+        "push_registration": true,
+        "push_transport": "expo"
+      },
+      "db": {
+        "ok": true
+      },
+      "rpc": {
+        "ok": true
+      }
+    },
+    "deployments": [
+      {
+        "url": "argus-sentinel-hctvqdr7q-victor-ellas-projects.vercel.app",
+        "state": "READY",
+        "sha": "3c8a92b6de5a062972575c19ef7ad933043c44a0"
+      },
+      {
+        "url": "argus-sentinel-ouzqn4yve-victor-ellas-projects.vercel.app",
+        "state": "ERROR",
+        "sha": "7832797d6fd5ed79d07ac3371ad2ab8c9c54b9db"
+      },
+      {
+        "url": "argus-sentinel-ed94zh9vi-victor-ellas-projects.vercel.app",
+        "state": "ERROR",
+        "sha": "c6d8c29159bc36cac2d1624261cc92a2a82bd030"
+      }
+    ]
+  },
+  "browser": {
+    "at": "2026-11-29T00:24:40.664Z",
+    "scope": "Public web pages and preview navigation; not browser wallet signing or native device proof",
+    "pages": [
+      {
+        "path": "/",
+        "width": 1440,
+        "status": 200,
+        "title": "Argus · Crypto has no undo. Argus gives it 24 hours.",
+        "overflow": false
+      },
+      {
+        "path": "/app",
+        "width": 1440,
+        "status": 200,
+        "title": "Overview · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/app/send",
+        "width": 1440,
+        "status": 200,
+        "title": "Send · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/app/activity",
+        "width": 1440,
+        "status": 200,
+        "title": "Activity · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/app/guardians",
+        "width": 1440,
+        "status": 200,
+        "title": "Guardians · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/app/rules",
+        "width": 1440,
+        "status": 200,
+        "title": "Rules · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/demo",
+        "width": 1440,
+        "status": 200,
+        "title": "Steal this wallet · Argus live demo",
+        "overflow": false
+      },
+      {
+        "path": "/terms.html",
+        "width": 1440,
+        "status": 200,
+        "title": "Argus terms of use",
+        "overflow": false
+      },
+      {
+        "path": "/privacy.html",
+        "width": 1440,
+        "status": 200,
+        "title": "Argus privacy",
+        "overflow": false
+      },
+      {
+        "path": "/",
+        "width": 390,
+        "status": 200,
+        "title": "Argus · Crypto has no undo. Argus gives it 24 hours.",
+        "overflow": false
+      },
+      {
+        "path": "/app",
+        "width": 390,
+        "status": 200,
+        "title": "Overview · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/app/send",
+        "width": 390,
+        "status": 200,
+        "title": "Send · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/app/activity",
+        "width": 390,
+        "status": 200,
+        "title": "Activity · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/app/guardians",
+        "width": 390,
+        "status": 200,
+        "title": "Guardians · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/app/rules",
+        "width": 390,
+        "status": 200,
+        "title": "Rules · Argus",
+        "overflow": false
+      },
+      {
+        "path": "/demo",
+        "width": 390,
+        "status": 200,
+        "title": "Steal this wallet · Argus live demo",
+        "overflow": false
+      },
+      {
+        "path": "/terms.html",
+        "width": 390,
+        "status": 200,
+        "title": "Argus terms of use",
+        "overflow": false
+      },
+      {
+        "path": "/privacy.html",
+        "width": 390,
+        "status": 200,
+        "title": "Argus privacy",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "apkLinks": [
+      "https://expo.dev/artifacts/eas/Uuw9n1Qqln925JGOGqlO4Z6C3dkr5vk7QyPC42i0ASE.apk"
+    ],
+    "observedBeforeApkLinkUpdate": true
+  },
+  "firecrawl": {
+    "at": "2026-11-29T00:25:22.697Z",
+    "address": "C6S3zxrCaqBhsy5wz3X2FJVoUtbwiowx9JU6L6rp6LiY",
+    "result": {
+      "status": "no_matches",
+      "checked_at": 1795911920,
+      "sources": []
+    },
+    "note": "An exact mention is evidence only; no matches do not establish safety. This tests the configured Firecrawl service, not malicious-address classification."
+  },
+  "demo": {
+    "passes": [
+      "PASS  instant drain refused with OverDailyLimit",
+      "PASS  trusted send refused with NotTrusted",
+      "PASS  daily allowance (100) goes through",
+      "PASS  withdrawal request of everything lands",
+      "PASS  Argus rang the owner",
+      "PASS  risk scored critical (92)",
+      "PASS  AI guardian cancelled on-chain",
+      "PASS  AI guardian froze the vault",
+      "PASS  after the freeze, even the allowance is refused (Frozen)"
+    ],
+    "finalState": "vault 11900 dUSDC; thief 100 dUSDC; frozen true; pending 0",
+    "scope": "Disposable hosted demonstration, no connected user wallet or native audio"
+  },
+  "cron": {
+    "projectConfigJobs": 0,
+    "buildOutputJobs": 1,
+    "path": "/internal/push/drain",
+    "schedule": "17 3 * * *",
+    "gitDeploymentReady": true
+  },
+  "physicalConfirmedByVictor": [
+    "MWA vault creation/discovery",
+    "deposit"
+  ],
+  "physicalRemaining": [
+    "background polling usability",
+    "wallet/vault restoration after restart",
+    "instant send and rejection",
+    "delayed request/cancel",
+    "guardian protection/recovery",
+    "native audio and background push tap"
+  ],
+  "apk": {
+    "build_id": "994863a0-69e6-49aa-bbd9-5aeae21518eb",
+    "url": "https://expo.dev/artifacts/eas/vO4RzHWAJkDHioIGkHoRwNLn5PKdeyGfROtAmu5q-XY.apk",
+    "bytes": 191541126,
+    "sha256": "d29a0b7ed3e245600f70085acc3581b3e8870f4f7639774f8cc2484a736eae4e",
+    "package": "com.argus.vault",
+    "app_version": "0.1.4",
+    "version_code": 5,
+    "firebase_project_embedded": true,
+    "debuggable": false,
+    "permissions": [
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.BLUETOOTH",
+      "android.permission.BLUETOOTH_ADMIN",
+      "android.permission.FOREGROUND_SERVICE",
+      "android.permission.INTERNET",
+      "android.permission.MODIFY_AUDIO_SETTINGS",
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.READ_APP_BADGE",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
+      "android.permission.VIBRATE",
+      "android.permission.WAKE_LOCK",
+      "com.anddoes.launcher.permission.UPDATE_COUNT",
+      "com.argus.vault.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+      "com.google.android.c2dm.permission.RECEIVE",
+      "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+      "com.htc.launcher.permission.READ_SETTINGS",
+      "com.htc.launcher.permission.UPDATE_SHORTCUT",
+      "com.huawei.android.launcher.permission.CHANGE_BADGE",
+      "com.huawei.android.launcher.permission.READ_SETTINGS",
+      "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+      "com.majeur.launcher.permission.UPDATE_BADGE",
+      "com.oppo.launcher.permission.READ_SETTINGS",
+      "com.oppo.launcher.permission.WRITE_SETTINGS",
+      "com.sec.android.provider.badge.permission.READ",
+      "com.sec.android.provider.badge.permission.WRITE",
+      "com.sonyericsson.home.permission.BROADCAST_BADGE",
+      "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+      "me.everything.badger.permission.BADGE_COUNT_READ",
+      "me.everything.badger.permission.BADGE_COUNT_WRITE"
+    ],
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "embedded_bundle_bytes": 7870284,
+    "zip_integrity": true,
+    "no_blocked_permissions": true,
+    "signingCertificateSha256": "75:52:22:B0:65:B8:52:56:23:FA:EF:5B:AF:C8:55:C5:AE:FF:AA:54:A4:E3:3C:D4:DC:47:DB:19:53:36:89:01",
+    "sameSigningIdentity": true,
+    "templateLicenseEmbedded": true,
+    "cryptographicSignatureAttestation": false
+  }
+}
