@@ -19,6 +19,11 @@ export function createWalletActions(driver: WalletDriver) {
     driver.expect(session.address);
   }
   return {
+    // Restoring the public account never signs; MWA reauthorizes each action.
+    restoredWallet(): WalletSession | null {
+      const address = driver.currentAddress();
+      return address ? { address } : null;
+    },
     async connectWallet(): Promise<WalletSession> {
       driver.expect(undefined);
       try {

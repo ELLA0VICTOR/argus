@@ -26,6 +26,7 @@ import { colors as c, fonts as f } from '../theme';
 import { userMessage } from '../domain/userMessage';
 import { formatTypedAmount } from '../domain/amountInput';
 import { creationForWallet, knownVaults, rememberVault } from '../domain/knownVaults';
+import { createVaultRefreshGate } from '../domain/vaultRefresh';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { DEMO_MINT, SENTINEL_AI_GUARDIAN } from '../sentinel/demo';
@@ -43,7 +44,7 @@ const key = (value: string) => {
 const numberId = (value: { toString(): string }) => BigInt(value.toString());
 
 export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onLiveDemo, onBusy }: { active?: boolean; incomingAlertId?: string | null; onIncomingHandled?: () => void; onLiveDemo: () => void; onBusy: (busy: boolean) => void }) {
-  const { connectWallet, disconnectWallet, signWalletMessage, signWalletTransaction } = useWalletActions();
+  const { connectWallet, disconnectWallet, signWalletMessage, signWalletTransaction, restoredSession } = useWalletActions();
   const [wallet, setWallet] = useState<WalletSession | null>(null);
   const [address, setAddress] = useState('');
   const [vaultChoices, setVaultChoices] = useState<string[]>([]);
@@ -81,6 +82,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   const protection = useLiveProtection(view?.vault.address.toBase58(), active);
   const lock = useRef(false);
   const current = useRef('');
+  const refreshGate = useRef(createVaultRefreshGate());
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [tab, !!view, creating]);
   const busy = !storageReady || loading || transactionBusy(tx) || faucetBusy || pushBusy || !!call;
@@ -101,35 +103,38 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
   }, []);
   useEffect(() => { void restoreStatus(); }, [restoreStatus]);
 
-  const refresh = useCallback(async (selected = current.current) => {
-    if (!selected) return;
-    setLoading(true);
+  const refresh = useCallback(async (selected = current.current, background = false) => {
+    if (!selected || (background && lock.current)) return;
+    const request = refreshGate.current.begin(background);
+    if (!request) return;
+    const isCurrent = () => current.current === selected && request.current();
+    if (!background) setLoading(true);
     let coreLoaded = false;
     const namePromise = SecureStore.getItemAsync(`argus.vault.${selected}.name`).catch(() => null);
     try {
       const result = await readVault(client, key(selected), core => {
-        if (current.current !== selected) return;
+        if (!isCurrent() || background) return;
         coreLoaded = true;
         setView(previous => previous?.vault.address.toBase58() === selected
           ? { ...core, withdrawals: previous.withdrawals, proposals: previous.proposals, trusted: previous.trusted, history: previous.history }
           : core);
         setCreating(false); setError(null);
-        void namePromise.then(name => { if (current.current === selected) setDisplayName(name || 'Your'); });
+        void namePromise.then(name => { if (isCurrent()) setDisplayName(name || 'Your'); });
       });
       const name = await namePromise;
-      if (current.current === selected) { setDisplayName(name || 'Your'); setView(result); setCreating(false); setError(null); }
+      if (isCurrent()) { setDisplayName(name || 'Your'); setView(result); setCreating(false); setError(null); }
     } catch (e) {
       console.info('Vault read failed', e instanceof Error ? e.message : 'Unknown read failure');
-      if (current.current === selected) setError(coreLoaded ? 'Your vault is open. Activity details could not load; tap Refresh to retry.' : 'The vault could not load yet. Retry opening it; your transaction status is kept below.');
+      if (isCurrent() && !background) setError(coreLoaded ? 'Your vault is open. Activity details could not load; tap Refresh to retry.' : 'The vault could not load yet. Retry opening it; your transaction status is kept below.');
     }
-    finally { if (current.current === selected) setLoading(false); }
+    finally { if (isCurrent() && !background) setLoading(false); request.finish(); }
   }, []);
 
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
-  useEffect(() => { const sub = AppState.addEventListener('change', state => { if (active && state === 'active' && !lock.current) void refresh(); }); return () => sub.remove(); }, [active, refresh]);
+  useEffect(() => { const sub = AppState.addEventListener('change', state => { if (active && state === 'active' && !lock.current) void refresh(current.current, true); }); return () => sub.remove(); }, [active, refresh]);
   useEffect(() => {
     if (!active || !view || incomingAlertId) return;
-    const timer = setInterval(() => { if (AppState.currentState === 'active' && !lock.current) void refresh(); }, 12_000);
+    const timer = setInterval(() => { if (AppState.currentState === 'active' && !lock.current) void refresh(current.current, true); }, 12_000);
     return () => clearInterval(timer);
   }, [active, !!view, incomingAlertId, refresh]);
   useEffect(() => {
@@ -151,9 +156,10 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
     setDiscoveryNote('Checking your vaults…');
     const saved = await knownVaults(SecureStore, session.address).catch(() => []);
     try {
-      const choices = [...new Set([...(await readWalletVaults(client, key(session.address))).map(v => v.address.toBase58()), ...saved])];
+      const choices = [...new Set([...saved, ...(await readWalletVaults(client, key(session.address))).map(v => v.address.toBase58())])];
       setVaultChoices(choices);
       if (choices.length) {
+        await rememberVault(SecureStore, session.address, choices[0]).catch(() => {});
         setDiscoveryNote(`Found ${choices.length === 1 ? 'your vault' : `${choices.length} vaults`}. Opening…`);
         setCreating(false); current.current = choices[0]; setAddress(choices[0]); await refresh(choices[0]);
       } else { setCreating(true); setDiscoveryNote('No vaults found for this wallet yet. You can create one below.'); }
@@ -165,9 +171,16 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
       if (saved.length) { setVaultChoices(saved); setCreating(false); current.current = saved[0]; setAddress(saved[0]); await refresh(saved[0]); }
     }
   }
+  useEffect(() => {
+    if (!storageReady || wallet || !restoredSession || lock.current) return;
+    lock.current = true; setLoading(true);
+    setWallet(restoredSession);
+    void discover(restoredSession).finally(() => { lock.current = false; setLoading(false); });
+  }, [storageReady, wallet?.address, restoredSession?.address]);
+
   async function connect() {
     if (lock.current || !storageReady || transactionBusy(tx)) return;
-    lock.current = true; setLoading(true); setError(null);
+    lock.current = true; refreshGate.current.invalidate(); setLoading(true); setError(null);
     try {
       const session = await connectWallet(); setWallet(session);
       setTx({ phase: 'idle' }); setFaucetSignature(null); setWalletBalance(null); setDiscoveryNote(null);
@@ -185,7 +198,7 @@ export function LiveApp({ active = true, incomingAlertId, onIncomingHandled, onL
 
   async function perform(build: (signer: PublicKey) => Promise<TransactionInstruction[]>, action?: 'createVault') {
     if (!storageReady || lock.current || transactionBusy(tx) || !wallet) return;
-    lock.current = true; setError(null); setTx({ phase: 'preparing' });
+    lock.current = true; refreshGate.current.invalidate(); setError(null); setTx({ phase: 'preparing' });
     try {
       const instructions = await build(key(wallet.address));
       const result = await runTransaction(connection, key(wallet.address), instructions,

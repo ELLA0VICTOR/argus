@@ -32,6 +32,25 @@ test('template wallet connection pins the chosen account and disconnect releases
   assert.equal(session.address, owner.publicKey.toBase58()); assert.equal(state.pinned(), session.address);
   await state.actions.disconnectWallet(session); assert.equal(state.pinned(), undefined);
 });
+
+test('securely hydrated provider account restores without opening the wallet or signing', async () => {
+  const state = setup();
+  assert.equal(state.actions.restoredWallet(), null);
+  await state.actions.connectWallet();
+  const restarted = createWalletActions(state.driver);
+  assert.deepEqual(restarted.restoredWallet(), { address: owner.publicKey.toBase58() });
+  assert.equal(state.requests(), 0);
+  await restarted.disconnectWallet(restarted.restoredWallet()!);
+  assert.equal(restarted.restoredWallet(), null);
+});
+
+test('restored account still enforces continuity before opening a signing request', async () => {
+  const state = setup(); await state.actions.connectWallet();
+  const session = createWalletActions(state.driver).restoredWallet()!;
+  state.switchAccount();
+  await assert.rejects(state.actions.signWalletTransaction(session, transaction()), /account changed/);
+  assert.equal(state.requests(), 0);
+});
 test('wallet account mismatch blocks signing before a wallet request', async () => {
   const state = setup(); const session = await state.actions.connectWallet(); state.switchAccount();
   await assert.rejects(state.actions.signWalletTransaction(session, transaction()), /account changed/);

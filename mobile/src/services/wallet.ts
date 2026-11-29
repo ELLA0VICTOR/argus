@@ -10,7 +10,7 @@ export type { WalletSession } from '../domain/walletActions';
 /** Adapt the official template's single MWA provider to the vault UI. */
 export function useWalletActions() {
   const wallet = useMobileWallet();
-  return useMemo(() => createWalletActions({
+  const actions = useMemo(() => createWalletActions({
     connect: async () => {
       if (Platform.OS !== 'android') throw new Error('Wallet connection requires an Android build.');
       return wallet.connect();
@@ -25,6 +25,7 @@ export function useWalletActions() {
     signTransactions: transaction => wallet.signTransactions(transaction),
     signMessages: message => wallet.signMessages(message),
   }), [wallet]);
+  return { ...actions, restoredSession: actions.restoredWallet() };
 }
 
 export function validateVaultAddress(value: string): string {

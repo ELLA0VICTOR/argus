@@ -1,6 +1,6 @@
 {
   "name": "argus-mobile",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "type": "module",
   "main": "index.js",
@@ -8,7 +8,7 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/domain/demo.test.ts src/domain/vaultMetrics.test.ts src/domain/guardianCall.test.ts src/domain/walletAuthorization.test.ts src/domain/walletActions.test.ts src/domain/alertRoute.test.ts src/domain/knownVaults.test.ts src/sentinel/sentinel.test.ts src/sentinel/demo.test.ts src/sentinel/live.test.ts src/program/errors.test.ts src/program/client.test.ts src/program/transactions.test.ts src/program/walletTransaction.test.ts",
+    "test": "node --experimental-strip-types --test src/domain/demo.test.ts src/domain/vaultMetrics.test.ts src/domain/guardianCall.test.ts src/domain/walletAuthorization.test.ts src/domain/walletActions.test.ts src/domain/alertRoute.test.ts src/domain/knownVaults.test.ts src/domain/vaultRefresh.test.ts src/sentinel/sentinel.test.ts src/sentinel/demo.test.ts src/sentinel/live.test.ts src/program/errors.test.ts src/program/client.test.ts src/program/transactions.test.ts src/program/walletTransaction.test.ts",
     "check:hermes": "node --experimental-strip-types scripts/check-hermes.mjs",
     "check:expo": "expo install --check",
     "export:android": "expo export --platform android",
