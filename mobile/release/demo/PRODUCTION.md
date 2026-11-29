@@ -1,42 +1,45 @@
-# Argus — submission video production
+# Argus submission video production
 
-Target: 2:45, hard maximum below 3:00. Final output: 1920×1080 H.264/AAC with readable captions. Actual desktop and Android footage; original Argus art only. No development-history segment.
+Final runtime: **157.40 seconds (2:37)**, below the three-minute limit. Export: 1920x1080, 30 fps, H.264 video and AAC audio.
 
-Victor records 30–45 seconds of real native Android MWA connection, approval of a small devnet transaction, and return to the confirmed Argus vault. Keep the original wallet transition. Codex handles the web take, narration, original title/architecture cards, framing, captions, sound mixing and final timing. No face camera or QR capture is needed.
+Output: `argus-submission-final.mp4` in this folder (local, gitignored). Narration: **Todd - Clear, Engaging and Educational**, voice `g14YnDYCsy3k7XLlcKlO`, verified model **eleven_v4**. Existing generated narration is reused. Credentials remain outside the repository.
 
-Narrator requested: **Todd — Engaging and Informative, using v4**. Exact account voice ID and model ID must be verified before generation; do not silently substitute another model. OAuth is authorized locally but its custom tools are not exposed in this chat. Direct API access is the fallback, using a restricted key supplied outside the repo; never print or copy the key into production files.
+## Final edit
 
-## Planned edit
-
-| Window | Picture and proof |
+| Window | Scene |
 | --- | --- |
-| 0:00–0:18 | Original opening card, reported Ansem drain context attributed to Bitquery, then Argus landing. No third-party logo/article asset needed. |
-| 0:18–0:38 | Actual web demo: disposable owner key masked, 12,000 dUSDC balance, rejected instant drain, delayed request accepted. |
-| 0:38–1:15 | Actual risk signals and incoming guardian call. Leave room for real agent audio and the owner's cancellation response. Preserve the actual client-tool decision and on-chain outcome. |
-| 1:15–1:30 | Cancel/freeze receipts, preserved balance, restricted AI role. |
-| 1:30–2:08 | Real Android MWA connect → wallet approval → Argus confirmation. Portrait footage framed cleanly at 1080p. |
-| 2:08–2:35 | Original architecture overlay and short real UI shots: Rust/Anchor, web3.js/SPL Token, native MWA, Helius, Sentinel/Postgres, ElevenLabs and Firecrawl evidence enrichment. |
-| 2:35–2:45 | Live demo, public GitHub, deployed program and Android download. Devnet/test-token disclosure. |
+| 0:00-0:17 | opening |
+| 0:17-0:31 | introduce |
+| 0:31-0:44 | attack |
+| 0:44-0:52 | guardian |
+| 0:52-1:21 | call |
+| 1:21-1:35 | proof |
+| 1:35-1:57 | mobile |
+| 1:57-2:20 | technology |
+| 2:20-2:37 | close |
 
-Todd/v4 narration is generated and measured. The current edit is 165 seconds with a 30-second native segment. Edit around genuine confirmations. Label compressed waits and shot changes where necessary; never fabricate a successful transaction or a delivered push. The recorded demo-owner response is a licensed synthetic actor voice sent through the real microphone/WebRTC path; the guardian conversation, recognized cancellation, client tool and on-chain result are genuine.
+Explanations play over actual landing-page scrolling with a visible cursor and timed original motion overlays. Captions use plain white Inter with a subtle dark outline and shadow, without word highlighting or background boxes. Original Argus artwork and fonts are used.
+
+Victor supplied a 73-second native Android recording. The edit retains 22.40 seconds showing the genuine MWA wallet chooser, Phantom connection, deposit review and approval, then Argus confirmation and the 1,000 dUSDC balance. Loading waits are trimmed. Variable-frame-rate input is normalized before cutting; no wallet approval, warning or transaction state is fabricated. Portrait footage is framed clear of captions.
+
+The web sequence records a real devnet vault holding 12,000 test dUSDC, an instant-drain rejection, a delayed request, an actual ElevenLabs conversation and successful cancellation/freeze. The recorded demo-owner response is a licensed synthetic actor voice passed through the real microphone/WebRTC path. The guardian conversation, recognized decision, client tool and on-chain result are genuine. The call retains its original audio, aligned to its recorded video.
 
 ## Qualification coverage
 
-- Project name and short description in the opening and submission copy.
-- Unique Rust/Anchor program, real devnet deployment and receipt shown; program `4LH7ikNGVVNaemB7eaLGUMbwSBHHqA2hKXTdrfhgD6nh` present in README and final card.
-- Public repository with setup instructions and latest standalone APK link. Root README now links verified APK 0.1.4 and the current validation/checklist records.
-- Native Android footage shows actual Mobile Wallet Adapter connection and signing. Browser phone layouts or screenshots cannot replace this.
-- Official Solana Mobile template is used by the native app; provenance is recorded in the repository. Do not claim an earlier original starting point or guaranteed organizer acceptance.
-- Live demo URL and public installable APK on the closing card and video description.
-- Explain SDK use through actual features: IDL-generated builders/decoders, SPL token vaults, PDAs, signing and role enforcement.
-- Store listing preparation can be described as prepared; submission/approval, SKR and Genesis Token features must not be claimed without evidence.
+- Project name and description are in the video and README.
+- The custom Rust/Anchor program is deployed on Solana devnet at `4LH7ikNGVVNaemB7eaLGUMbwSBHHqA2hKXTdrfhgD6nh`, shown in the README and closing frame.
+- Public source, setup instructions, live demo and installable Android APK are linked in `SUBMISSION-COPY.md` and README.
+- Actual native Android MWA connection and transaction approval are included. Browser phone layouts do not replace this evidence.
+- The app uses the official Solana Mobile template; repository provenance records its use. Organizer acceptance is their decision.
+- SDK use is explained: Anchor-generated instructions, web3.js, SPL Token and PDAs, plus native MWA.
+- No SKR, Genesis Token, delivered background push, completed store approval or universal protection is claimed.
 
-## Evidence and wording
+## Evidence and boundaries
 
-The Ansem context is a **reported drain**, not a proven explanation of how the key was lost and not a claim that Argus was tested against that incident. Source: https://bitquery.io/investigations/ansem-solana-wallet-drain (24–25 November 2026 on-chain investigation).
+The Ansem context is a reported drain, attributed to Bitquery's investigation: https://bitquery.io/investigations/ansem-solana-wallet-drain . It does not establish how the key was lost or claim Argus was tested against that incident.
 
-Protection applies to tokens deposited in the vault. The daily allowance and existing trusted destinations can remain instant. The AI key can cancel/freeze, never spend or vote; guardians govern recovery/rule changes. Do not promise protection against every exploit or call the product 100% safe.
+Protection applies to tokens deposited in the vault. The allowance and existing trusted destinations can remain instant. The AI key only cancels/freezes; guardians govern recovery and rule changes. The program remains upgradeable for the hackathon. Firecrawl is implemented and configured; a lookup with no matches is unknown, not proof of safety.
 
-Hosted web/desktop/mobile page checks and the nine-check theft-demo regression pass. Native creation/discovery/deposit are confirmed by Victor. Native audio and actual background push require footage/device proof before being described as demonstrated. Firecrawl is implemented/configured and a real lookup returned no matches; no fabricated scam badge or positive report is permitted.
+Raw captures, audio and browser profiles remain in ignored `mobile/.program-check/video/`, outside `docs/audits/`. Generated video is kept out of Git. Review and upload the final MP4, then submit its public viewing URL before 08:00 WAT on 2026-11-29.
 
-All raw video, generated audio, browser profiles and credentials stay out of `docs/audits/`. Raw production files belong under ignored `mobile/.program-check/video/`; source narration and edit notes live here.
+Final timing adjustment: shortened the hold after the Android balance appears by 1.63 seconds, preserving the real confirmation and making the next narrated section begin sooner.

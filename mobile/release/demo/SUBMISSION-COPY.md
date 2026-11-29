@@ -29,8 +29,10 @@ This is a devnet demonstration with test tokens and disposable demonstration key
 - [x] Public repository, setup instructions, live demo and current APK link.
 - [x] Real web attack/call/cancel/freeze footage captured.
 - [x] Todd / Eleven v4 narration generated.
-- [ ] Genuine Android MWA recording incorporated and reviewed.
-- [ ] Final MP4 verified below 180 seconds, 1080p, audible dialogue and readable captions.
+- [x] Genuine Android MWA recording incorporated and reviewed.
+- [x] Final MP4 verified below 180 seconds, 1080p, audible dialogue and readable captions.
 - [ ] Victor reviews the finished export and uploads/submits the video URL before 08:00 WAT on 2026-11-29.
 
 Only mark the remaining boxes after the actual files/results exist.
+
+Final local video: `argus-submission-final.mp4` (2:37.41, 1920x1080, 30 fps, about 31.3 MB). Optional upload captions: `argus-submission-captions.srt`. Full video/audio decode passes; audio peak is -1.4 dBFS. The video still needs uploading to obtain the submission viewing URL.

@@ -1,0 +1,23 @@
+{
+  "duration_seconds": 157.4,
+  "resolution": "1920x1080",
+  "fps": 30,
+  "output": "mobile\\release\\demo\\argus-submission-final.mp4",
+  "voice": "Todd - Clear, Engaging and Educational",
+  "model": "eleven_v4",
+  "native_source": "Screen_Recording_20261129_033803.mp4",
+  "real_call_id": "conv_6401m8jgggsnfrbag8js7zrhc5rf",
+  "qualification": "Real native MWA footage included; no template-history claim or fabricated protection outcome",
+  "measured_duration_seconds": 157.41,
+  "bytes": 31256905,
+  "sha256": "efb21d2e3506976941917893c9a21adf70062e326838282514567d652fc7e4af",
+  "full_decode_check": "pass",
+  "audio_levels_db": {
+    "mean_volume": "-20.0",
+    "max_volume": "-1.4"
+  },
+  "caption_style": "Plain white text, dark outline and subtle shadow; no highlighting or boxes",
+  "caption_cues": 43,
+  "native_phone_segment_seconds": 22.4,
+  "post_balance_hold_trimmed_seconds": 1.63
+}

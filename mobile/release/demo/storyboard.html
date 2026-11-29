@@ -12,5 +12,9 @@ closing:`<div class="closing"><div class="eyebrow">Try the live protection demo<
 const scene=new URLSearchParams(location.search).get('scene')||'opening';document.getElementById('main').innerHTML=scenes[scene]||scenes.opening;
 document.getElementById('footer').style.bottom='135px';
 if(scene==='mobile')document.getElementById('footer').style.left='800px';
+if(scene==='mobile'){
+ document.querySelector('.top .brand').style.visibility='hidden';
+ const clean=document.createElement('style');clean.textContent='.phone-space:after{content:none}';document.head.append(clean);
+}
 document.getElementById('footer').textContent=scene==='opening'?'Bitquery investigation: bitquery.io/investigations/ansem-solana-wallet-drain':scene==='mobile'?'Actual Android APK · Live devnet wallet flow':scene==='closing'?'Devnet demonstration · Test tokens only · Protects assets deposited in the vault':'Solana devnet · Protection applies to assets deposited in the vault';
 </script></html>
