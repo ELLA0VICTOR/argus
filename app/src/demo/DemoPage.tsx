@@ -365,7 +365,7 @@ function Outcome({ session, thief, vault, onRestart }: { session: DemoSession; t
     <div className="enter card-blue mb-6 overflow-hidden rounded-[28px] p-7 text-white sm:p-10">
       <h2 className="font-serif text-[40px] leading-none sm:text-[56px]">Argus stopped you.</h2>
       <p className="mt-5 max-w-[40rem] text-[17px] leading-relaxed text-white/90">
-        You got <strong className="text-white">{f(thief)} dUSDC</strong>, the daily allowance and the most a stolen key can ever take. The other <strong className="text-white">{f(vault)} dUSDC</strong> never left the vault. It's frozen now, until the owner's guardians replace the stolen key.
+        You got <strong className="text-white">{f(thief)} dUSDC</strong> in this demo. The remaining <strong className="text-white">{f(vault)} dUSDC</strong> never left the vault. Guardians can now replace the compromised owner key and approve unfreezing.
       </p>
       <div className="mt-7 flex flex-wrap gap-3">
         <button type="button" onClick={onRestart} className="press rounded-xl bg-white px-5 py-2.5 text-[14.5px] font-medium text-[#1d4ed8] hover:bg-white/90">

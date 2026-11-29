@@ -1,0 +1,48 @@
+{
+  "status": "Todd / Eleven v4 narration generated; final video awaits actual Android footage",
+  "target_seconds": 165,
+  "voice_request": "Todd - Clear, Engaging and Educational",
+  "model_request": "Eleven v4",
+  "segments": [
+    {
+      "id": "opening",
+      "text": "In Web3, a stolen key can turn your savings into an irreversible transfer. Even prominent traders are exposed: Bitquery recently traced a reported two-point-five-seven-million-dollar drain from Ansem's wallet. What if the thief had your key, but still couldn't empty your savings?"
+    },
+    {
+      "id": "introduce",
+      "text": "Introducing Argus: a self-custodial savings vault on Solana. Everyday spending stays instant within your allowance. Large withdrawals to untrusted destinations wait twenty-four hours by default, giving you time to stop them."
+    },
+    {
+      "id": "attack",
+      "text": "Here's a real vault holding twelve thousand test dollars. We give the attacker its disposable owner key. An instant drain is rejected by our program. A delayed request succeeds, but the money stays put."
+    },
+    {
+      "id": "guardian",
+      "text": "Sentinel spots the unfamiliar destination and the attempt to empty the vault. Argus calls to ask whether it's really you."
+    },
+    {
+      "id": "proof",
+      "text": "Cancelled on-chain. Vault frozen. The funds never left. Crucially, the AI can only cancel or freeze. It cannot spend your funds or vote. Guardians control recovery and changes to the rules."
+    },
+    {
+      "id": "mobile",
+      "text": "Argus is available on the web and as a native Android app, using the official Solana Mobile template. Here is the real Mobile Wallet Adapter flow: connect, review the transaction in Phantom, sign, and return to the confirmed vault. Your keys stay in your wallet."
+    },
+    {
+      "id": "technology",
+      "text": "Our Rust and Anchor program enforces the delay, spending limits and guardian roles. The clients use Solana web-three, SPL Token, and generated Anchor instructions. Helius feeds on-chain activity to Sentinel, Postgres preserves the watch log, and ElevenLabs powers the conversation. Firecrawl checks exact destination addresses against public security reports."
+    },
+    {
+      "id": "close",
+      "text": "Deployed on Solana devnet, with an open-source repository, one hundred and forty-eight program tests, and an installable Android APK. Try to steal our demo wallet at tryargus dot vercel dot app. Argus never sleeps, so you can."
+    }
+  ],
+  "call_gap": {
+    "reserved_seconds": 15,
+    "owner_response": "No, that wasn't me. Cancel it.",
+    "use": "Actual recorded agent conversation and resulting client-tool action; no fake successful outcome"
+  },
+  "disclosure": "Devnet demonstration with test tokens. Protection applies to deposited vault assets; not a promise against every exploit.",
+  "verified_voice_id": "g14YnDYCsy3k7XLlcKlO",
+  "verified_model_id": "eleven_v4"
+}

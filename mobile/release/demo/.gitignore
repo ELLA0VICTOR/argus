@@ -1,0 +1,6 @@
+# Deliverables stay local for review/upload, not in Git history.
+*.mp4
+*.webm
+*.mp3
+*.wav
+*.mov

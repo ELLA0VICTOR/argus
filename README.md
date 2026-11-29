@@ -43,7 +43,7 @@
 | **Program (devnet)** | [`4LH7ikNGVVNaemB7eaLGUMbwSBHHqA2hKXTdrfhgD6nh`](https://explorer.solana.com/address/4LH7ikNGVVNaemB7eaLGUMbwSBHHqA2hKXTdrfhgD6nh?cluster=devnet) |
 | **Web app** | [tryargus.vercel.app/app](https://tryargus.vercel.app/app). Connect a wallet on devnet, or explore the labelled preview. |
 | **"Steal my wallet" demo** | [tryargus.vercel.app/demo](https://tryargus.vercel.app/demo). A fresh devnet vault holds 12,000 test dUSDC, and you get its disposable owner key. Try the instant drain or delayed withdrawal: the program enforces its rules, and Sentinel reacts to the pending request. Answer a real ElevenLabs voice call in the browser, or scan the QR to take it on your phone. Say "cancel" to cancel and freeze on-chain. No wallet or sign-up needed. Rejected attacks are simulated; accepted moves are real devnet transactions. |
-| **Android app** | [Download standalone APK](https://expo.dev/artifacts/eas/Uuw9n1Qqln925JGOGqlO4Z6C3dkr5vk7QyPC42i0ASE.apk) · [Build details](https://expo.dev/accounts/vickytor/projects/argus-mobile/builds/f8e2cc60-b91d-4ab8-b090-9395386a4b94) · [Setup](mobile/README.md). No Metro or laptop required. Phone wallet/audio sign-off is pending. |
+| **Android app** | [Download standalone APK 0.1.4](https://expo.dev/artifacts/eas/vO4RzHWAJkDHioIGkHoRwNLn5PKdeyGfROtAmu5q-XY.apk) · [Build details](https://expo.dev/accounts/vickytor/projects/argus-mobile/builds/994863a0-69e6-49aa-bbd9-5aeae21518eb) · [Setup](mobile/README.md). No Metro or laptop required. Native wallet creation/discovery and deposit are phone-verified; final device checks are [listed here](mobile/release/FINAL-PHONE-CHECK.md). |
 | **Sentinel** | [Hosted service health](https://argus-sentinel-six.vercel.app/v1/health?deep=1), including database and RPC checks. |
 
 > **Devnet only.** Argus has not been audited by a third party. Use test tokens.
@@ -201,9 +201,9 @@ The web app finds Sentinel through `VITE_SENTINEL_URL` (default `http://localhos
 
 ### Android app
 
-Install the [standalone APK](https://expo.dev/artifacts/eas/Uuw9n1Qqln925JGOGqlO4Z6C3dkr5vk7QyPC42i0ASE.apk) on Android, install an MWA-compatible wallet such as Solflare, and select devnet. Use test tokens only. Development/build commands and the complete feature list are in [`mobile/README.md`](mobile/README.md).
+Install the [standalone APK 0.1.4](https://expo.dev/artifacts/eas/vO4RzHWAJkDHioIGkHoRwNLn5PKdeyGfROtAmu5q-XY.apk) on Android, install an MWA-compatible wallet such as Phantom, and select devnet. Use test tokens only. Development/build commands and the complete feature list are in [`mobile/README.md`](mobile/README.md). The app uses the official Solana Mobile Expo/web3.js wallet template; its pinned source and integration are recorded in [`template-provenance.json`](mobile/release/template-provenance.json).
 
-Mobile validation recorded on 2026-11-27: **75/75 automated tests**, **29/29 live devnet SDK/service checks**, TypeScript and Android export pass. The APK's ZIP integrity, embedded bundle and merged permissions were checked. These do not replace physical wallet, microphone/audio and interrupted-session tests. See the [mobile audit](docs/audits/codex-mobile-final.md) and [APK metadata](docs/audits/codex-mobile-apk-preview-2026-11-27.json).
+Mobile validation updated on 2026-11-29: **113/113 automated tests**, TypeScript, Expo compatibility and Android production export pass. The earlier **29/29 live devnet SDK/service checks** remain recorded. Native MWA creation, vault discovery/opening and deposit are confirmed on Android. APK 0.1.4 fixes intrusive polling and restores saved wallet context; its integrity, signing-certificate identity, Firebase configuration and permissions are verified. Final interaction, native audio and actual background delivery still need device sign-off. See the [mobile audit](docs/audits/codex-mobile-final.md), [release report and APK metadata](docs/audits/codex-mobile-release-2026-11-29.json) and [final phone checklist](mobile/release/FINAL-PHONE-CHECK.md).
 
 ## Repository structure
 
